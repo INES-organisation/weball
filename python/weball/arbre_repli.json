@@ -3223,50 +3223,6 @@
       "enfants": []
      }
     ]
-   },
-   {
-    "slug": "theorie-savoir",
-    "nom": "Théorie et savoir",
-    "description": "",
-    "octave_id": "ft-profil-etre",
-    "enfants": [
-     {
-      "slug": "theorie-scientifique",
-      "nom": "Théorie et loi scientifique",
-      "description": "",
-      "octave_id": "ft-profil-etre",
-      "enfants": []
-     },
-     {
-      "slug": "theorie-refutee",
-      "nom": "Théorie alternative ou réfutée",
-      "description": "",
-      "octave_id": "ft-profil-etre",
-      "enfants": []
-     }
-    ]
-   },
-   {
-    "slug": "croyance-recit",
-    "nom": "Croyance et récit",
-    "description": "",
-    "octave_id": "ft-profil-etre",
-    "enfants": [
-     {
-      "slug": "mythe-legende",
-      "nom": "Mythe et légende",
-      "description": "",
-      "octave_id": "ft-profil-etre",
-      "enfants": []
-     },
-     {
-      "slug": "religion-spiritualite",
-      "nom": "Religion et spiritualité",
-      "description": "",
-      "octave_id": "ft-profil-etre",
-      "enfants": []
-     }
-    ]
    }
   ]
  },
@@ -3898,13 +3854,6 @@
     "description": "",
     "octave_id": "ft-indication-press",
     "enfants": []
-   },
-   {
-    "slug": "carte-atlas",
-    "nom": "Carte et atlas",
-    "description": "",
-    "octave_id": "ft-indication-press",
-    "enfants": []
    }
   ]
  },
@@ -3945,6 +3894,71 @@
     "description": "",
     "octave_id": "ft-indication-doc",
     "enfants": []
+   },
+   {
+    "slug": "theorie-savoir",
+    "nom": "Théories et doctrines",
+    "description": "",
+    "octave_id": "ft-indication-doc",
+    "enfants": [
+     {
+      "slug": "theorie-scientifique",
+      "nom": "Théorie et loi scientifique",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     },
+     {
+      "slug": "theorie-refutee",
+      "nom": "Théorie alternative ou réfutée",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     },
+     {
+      "slug": "philosophie-doctrine",
+      "nom": "Philosophie et doctrine",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     }
+    ]
+   },
+   {
+    "slug": "croyance-recit",
+    "nom": "Croyances et récits",
+    "description": "",
+    "octave_id": "ft-indication-doc",
+    "enfants": [
+     {
+      "slug": "mythe-legende",
+      "nom": "Mythe et légende",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     },
+     {
+      "slug": "religion-spiritualite",
+      "nom": "Religion et spiritualité",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     },
+     {
+      "slug": "conte-folklore",
+      "nom": "Conte et folklore",
+      "description": "",
+      "octave_id": "ft-indication-doc",
+      "enfants": []
+     }
+    ]
+   },
+   {
+    "slug": "carte-ancienne",
+    "nom": "Carte ancienne",
+    "description": "",
+    "octave_id": "ft-indication-doc",
+    "enfants": []
    }
   ]
  },
@@ -3982,6 +3996,34 @@
    {
     "slug": "ecole-en-ligne",
     "nom": "École en ligne",
+    "description": "",
+    "octave_id": "ft-indication-pedag",
+    "enfants": []
+   },
+   {
+    "slug": "matiere-sujet",
+    "nom": "Matière et sujet d'étude",
+    "description": "",
+    "octave_id": "ft-indication-pedag-cours",
+    "enfants": []
+   },
+   {
+    "slug": "encyclopedie",
+    "nom": "Encyclopédie",
+    "description": "",
+    "octave_id": "ft-indication-pedag-enc",
+    "enfants": []
+   },
+   {
+    "slug": "dictionnaire",
+    "nom": "Dictionnaire",
+    "description": "",
+    "octave_id": "ft-indication-pedag-ling",
+    "enfants": []
+   },
+   {
+    "slug": "atlas",
+    "nom": "Atlas",
     "description": "",
     "octave_id": "ft-indication-pedag",
     "enfants": []
