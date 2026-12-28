@@ -1089,13 +1089,22 @@ def liens_des_faits(db: Session, el: Element) -> dict[str, str]:
             if e.type_slug in TYPES_PAR_SLUG and e.id != el.id}
 
 
-LIEUX = {"quartier": "Quartiers et villages", "alimentation": "Commerces alimentaires", "boutique": "Boutiques",
+LIEUX = {"quartier": "Quartiers et villages", "alimentation": "Commerces alimentaires", "marche": "Marchés",
+         "centre_commercial": "Centres commerciaux", "boutique": "Boutiques", "artisanat": "Artisanat et produits du terroir",
          "restaurant": "Restaurants", "restauration_rapide": "Restauration rapide", "cafe": "Cafés, bars et glaciers",
-         "pharmacie": "Pharmacies", "hopital": "Hôpitaux", "ecole": "Établissements d'enseignement",
-         "service": "Services publics", "banque": "Banques", "culte": "Lieux de culte", "hotel": "Hébergements",
-         "musee": "Musées et galeries", "point_de_vue": "Sites et points de vue", "patrimoine": "Patrimoine",
-         "sport": "Équipements sportifs", "activite": "Activités et loisirs", "parc": "Parcs et jardins", "plage": "Plages", "cascade": "Cascades",
-         "sommet": "Sommets et volcans", "aeroport": "Aéroports et aérodromes"}
+         "hotel": "Hôtels et auberges", "gite": "Gîtes et maisons d'hôtes", "camping": "Campings",
+         "gare": "Gares routières, ferroviaires et de téléphérique", "aeroport": "Aéroports et aérodromes", "port": "Ports",
+         "concession": "Concessions auto et moto", "garage": "Garages, pièces et contrôle technique",
+         "station_service": "Stations-service et recharge", "location_vehicule": "Location de véhicules",
+         "auto_ecole": "Auto-écoles", "pharmacie": "Pharmacies", "hopital": "Hôpitaux",
+         "sante": "Cliniques, centres de santé et laboratoires", "ecole": "Établissements d'enseignement",
+         "service": "Services publics", "salle": "Maisons de quartier et salles", "banque": "Banques",
+         "zone_activite": "Zones d'activité et sites industriels", "office_tourisme": "Offices de tourisme",
+         "culte": "Lieux de culte", "musee": "Musées et galeries", "spectacle": "Cinémas, théâtres et centres d'art",
+         "nuit": "Discothèques et casinos", "patrimoine": "Patrimoine", "sport": "Équipements sportifs",
+         "activite": "Activités et loisirs", "parc": "Parcs et jardins", "pique_nique": "Aires de pique-nique",
+         "point_de_vue": "Sites et points de vue", "plage": "Plages", "cascade": "Cascades", "plan_eau": "Bassins et plans d'eau",
+         "sommet": "Sommets et volcans", "grotte": "Grottes et cavernes", "cap": "Caps et pointes"}
 
 
 CULTURE = {"personnalites": "Personnalités nées ici", "oeuvres": "Œuvres et médias liés", "monuments": "Monuments protégés"}
