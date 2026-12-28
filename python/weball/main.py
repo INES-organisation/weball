@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import arbre, ines, membres, veille
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
-from .fiches import date_fr, image_url, libelle, liens_reseaux, vue_fiche
+from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
 from .db import Base, Element, Proposition, element_categorie, element_type, make_session_factory
 
 ICI = Path(__file__).parent
@@ -306,7 +306,10 @@ def _champs_ines(type_slug: str, f: dict) -> dict:
     faits = f.get("faits") or {}
     d = {"wikidata_id": f.get("qid"), "site_web": f.get("site_web"), "wikipedia_url": f.get("wikipedia_url"),
          "reseaux_sociaux": f.get("reseaux") or None, "sources": f.get("sources") or None,
-         "relations": f.get("relations") or None}
+         "relations": f.get("relations") or None, "territoire": f.get("territoire") or None}
+    coord = f.get("coordonnees") or {}
+    if type_slug != "personnalite" and coord.get("lat") is not None and coord.get("lon") is not None:
+        d["latitude"], d["longitude"] = coord["lat"], coord["lon"]
     if type_slug == "personnalite":
         d.update({k: faits.get(k) for k in ("date_naissance", "date_deces", "lieu_naissance", "lieu_deces", "nationalite")})
         d["statut"] = "Décédé(e)" if faits.get("date_deces") else None
@@ -574,7 +577,7 @@ async def import_ines(request: Request, db: Session = Depends(get_db)):
         if suit_ines or k in ("wikidata_id", "sources", "relations", "actualites", "videos", "liens_web",
                               "chaine_youtube", "registre_officiel", "galerie_photos", "biographie",
                               "biographie_sources", "fortune", "chiffre_affaires", "capitalisation",
-                              "sources_enquete", "faits_sources", "contradictions") \
+                              "sources_enquete", "faits_sources", "contradictions", "territoire") \
                 or vide_champ(donnees.get(k)):
             donnees[k] = v
     if "faits_sources" in f and not f.get("contradictions"):  # nouvelle enquête sans désaccord
@@ -895,6 +898,7 @@ def _liste(request, groupe_slug, type_slug, genre, categorie, page, tri, q, db, 
         "jsonld": jsonld_liste(request, groupe, type_el, actif, elements, total, chemin),
         "categories": categories, "chemin": chemin, "par_categorie": par_categorie,
         "sections": sections_affiner(categories, chemin, par_categorie),
+        "points": points_des_fiches(db, requete) if type_slug == "localite" else [],
     })
 
 
@@ -938,7 +942,8 @@ def fiche(request: Request, groupe_slug: str, type_slug: str, slug: str, db: Ses
     return templates.TemplateResponse(request, "fiche.html", {
         "groupe": groupe, "type": type_el, "el": el, "vue": vue_fiche(type_slug, el.donnees, el.sous_titre, el.titre),
         "voisins": voisins(db, el), "jsonld": jsonld_fiche(el, groupe, type_el), "seo": seo_fiche(el, type_el),
-        "rangements": rangements(db, el), "liens": liens_croises(db, el)})
+        "rangements": rangements(db, el), "liens": liens_croises(db, el), "territoire": vue_territoire(db, el),
+        "liens_faits": liens_des_faits(db, el)})
 
 
 # Relation vue depuis l'autre fiche (propriété Wikidata → libellé inverse)
@@ -946,7 +951,11 @@ INVERSES = {"P50": "Auteur de", "P800": "Œuvre de", "P123": "Édite", "P127": "
             "P355": "Maison mère de", "P749": "Filiale", "P485": "Conserve les archives de", "P112": "A fondé",
             "P169": "Dirige", "P488": "Préside", "P1037": "Dirige", "P108": "Emploie", "P463": "Membres",
             "P69": "Anciens élèves", "P39": "Dirigeants et responsables", "P102": "Membres", "P26": "Conjoint de",
-            "P40": "Parent de", "P166": "Décernée à", "P131": "Lieu de"}
+            "P40": "Parent de", "P166": "Décernée à", "P131": "Lieu de",
+            # Couche de liaison (28/12/2026)
+            "P19": "Lieu de naissance de", "P20": "Lieu de décès de", "P159": "Siège de", "P17": "Dans ce pays",
+            "P61": "A inventé ou découvert", "P57": "A réalisé", "P170": "A créé", "P276": "S'y trouve",
+            "P1027": "Décerne", "P6": "Dirige", "P36": "Chef-lieu de", "P150": "Fait partie de"}
 
 
 def _wikidata_id():
@@ -958,6 +967,8 @@ def liens_croises(db: Session, el: Element) -> list[tuple[str, list[tuple[str, s
     relations inverses (les fiches qui citent celle-ci, ex. « Conserve les archives de Victor Hugo »)."""
     d = el.donnees or {}
     rels = [r for r in d.get("relations") or [] if isinstance(r, dict) and r.get("nom")]
+    if (d.get("territoire") or {}).get("communes"):  # déjà dans le tableau « Communes et maires »
+        rels = [r for r in rels if r.get("relation") != "commune"]
     qids = {r.get("qid") for r in rels if r.get("qid")}
     cibles = {e.donnees.get("wikidata_id"): e for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
               if e.type_slug in TYPES_PAR_SLUG and e.id != el.id} if qids else {}
@@ -980,6 +991,62 @@ def liens_croises(db: Session, el: Element) -> list[tuple[str, list[tuple[str, s
                         groupes[lib].append((e.titre, url_fiche(e)))
     # Fiches Weball en tête de chaque groupe
     return [(k, sorted(v, key=lambda x: x[1] is None)) for k, v in groupes.items()]
+
+
+def liens_des_faits(db: Session, el: Element) -> dict[str, str]:
+    """Valeur d'un fait (« Besançon ») → adresse de sa fiche, pour rendre cliquable le lieu de naissance, le siège…"""
+    rels = {r["qid"]: r["nom"] for r in (el.donnees or {}).get("relations") or []
+            if isinstance(r, dict) and r.get("qid") and r.get("nom")}
+    if not rels:
+        return {}
+    return {rels[e.donnees["wikidata_id"]]: url_fiche(e)
+            for e in db.scalars(select(Element).where(_wikidata_id().in_(rels)))
+            if e.type_slug in TYPES_PAR_SLUG and e.id != el.id}
+
+
+LIEUX = {"restaurant": "Restaurants", "pharmacie": "Pharmacies", "hopital": "Hôpitaux", "ecole": "Établissements scolaires",
+         "hotel": "Hôtels", "musee": "Musées"}
+
+
+def _lien_externe(url) -> str | None:
+    return url if isinstance(url, str) and url.startswith("https://") else None
+
+
+def vue_territoire(db: Session, el: Element) -> dict | None:
+    """Communes, maires, lieux et entreprises d'un territoire (INES, app/services/territoire.py), et ses points de carte."""
+    t = (el.donnees or {}).get("territoire")
+    if not isinstance(t, dict):
+        return None
+    communes = [dict(c) for c in t.get("communes") or [] if isinstance(c, dict) and c.get("nom")]
+    qids = [c["qid"] for c in communes if c.get("qid")]
+    fiches = {e.donnees["wikidata_id"]: url_fiche(e) for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
+              if e.type_slug in TYPES_PAR_SLUG} if qids else {}
+    points = []
+    for c in communes:
+        c["fiche"] = fiches.get(c.get("qid"))
+        if c.get("lat") is not None:
+            points.append({"g": "Communes", "n": c["nom"], "a": c["lat"], "o": c["lon"], "u": c["fiche"]})
+    lieux = []
+    for cle, nom in LIEUX.items():
+        liste = [{**x, "url": _lien_externe(x.get("url"))} for x in (t.get("lieux") or {}).get(cle) or []
+                 if isinstance(x, dict) and x.get("nom")]
+        if liste:
+            lieux.append((nom, liste))
+            points += [{"g": nom, "n": x["nom"], "a": x["lat"], "o": x["lon"], "u": x["url"]} for x in liste]
+    return {"population": t.get("population"), "maire": t.get("maire"), "communes": communes, "lieux": lieux,
+            "nombres": [(LIEUX[k], n) for k, n in (t.get("nombres") or {}).items() if k in LIEUX],
+            "entreprises": [{**x, "url": _lien_externe(x.get("url"))} for x in t.get("entreprises") or [] if x.get("nom")],
+            "entreprises_total": t.get("entreprises_total") or len(t.get("entreprises") or []),
+            "sources": [x for x in t.get("sources") or [] if _lien_externe(x.get("url"))], "points": points}
+
+
+def points_des_fiches(db: Session, requete) -> list[dict]:
+    """Points de la carte d'une liste : toutes les fiches situées, pas seulement celles de la page."""
+    points = []
+    for e in db.scalars(requete):
+        if (p := position(e.donnees or {})) and e.type_slug in TYPES_PAR_SLUG:
+            points.append({"g": "Fiches", "n": e.titre, "a": p[0], "o": p[1], "u": url_fiche(e)})
+    return points
 
 
 def rangements(db: Session, el: Element) -> list[tuple]:

@@ -395,6 +395,15 @@ def vue_personnalite(d: dict, pris: set) -> VueFiche:
     return VueFiche(faits, statut, boutons, sections, encadres, None)
 
 
+def position(d: dict) -> tuple[float, float] | None:
+    """Latitude et longitude de la fiche, si elles sont valables."""
+    try:
+        lat, lon = float(d.get("latitude")), float(d.get("longitude"))
+    except (TypeError, ValueError):
+        return None
+    return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 and (lat or lon) else None
+
+
 def vue_autorite(d: dict, pris: set) -> VueFiche:
     faits = _faits(d, (("dirigeant", "Dirigeant"), ("date_creation_org", "Création"), ("effectifs", "Effectifs"),
                        ("chiffre_affaires", "Chiffre d'affaires"), ("secteur", "Secteur"), ("domaine", "Domaine")), pris)
@@ -442,23 +451,17 @@ def vue_autorite(d: dict, pris: set) -> VueFiche:
         if cle not in pris and not vide(d.get(cle)):
             encadres.append(Encadre(titre, [(None, d[cle])]))
             pris.add(cle)
-    carte = None
-    try:
-        lat, lon = float(d.get("latitude")), float(d.get("longitude"))
-        if lat or lon:
-            carte = (lat, lon)
-    except (TypeError, ValueError):
-        pass
-    return VueFiche(faits, None, boutons, sections, encadres, carte)
+    return VueFiche(faits, None, boutons, sections, encadres, position(d))
 
 
 def vue_generique(d: dict, pris: set) -> VueFiche:
     boutons = liens_reseaux(d, pris)
-    return VueFiche([], STATUTS.get(d.get("statut")) if d.get("statut") in STATUTS else None, boutons, [], [], None)
+    pris.update({"latitude", "longitude"})  # montrées par la carte
+    return VueFiche([], STATUTS.get(d.get("statut")) if d.get("statut") in STATUTS else None, boutons, [], [], position(d))
 
 
 VUES = {"personnalite": vue_personnalite, "autorite": vue_autorite}
-CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations"}
+CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire"}
 
 
 def vue_fiche(type_slug: str, donnees: dict, sous_titre: str | None = None, titre: str | None = None) -> VueFiche:

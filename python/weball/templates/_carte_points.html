@@ -1,0 +1,5 @@
+{# Carte Leaflet de plusieurs points : variable `points` = [{g: groupe, n: nom, a: latitude, o: longitude, u: adresse}].
+   Leaflet et le fond OpenStreetMap ne sont chargés que lorsque la carte arrive à l'écran. #}
+<div class="plan plan-points" id="plan-points" role="region" aria-label="{{ titre_carte }}"></div>
+<script type="application/json" id="plan-donnees">{{ points|tojson }}</script>
+<script src="{{ statique('carte.js') }}" defer></script>

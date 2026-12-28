@@ -81,7 +81,8 @@ function sansImage(img) {
 {% set presentation = 'Biographie' if type.slug == 'personnalite' else 'Présentation' %}
 {% set sommaire = [('presentation', presentation)] if el.description else [] %}
 {% for s in vue.sections %}{% do sommaire.append((s.ancre, s.titre)) %}{% endfor %}
-{% if vue.carte %}{% do sommaire.append(('carte', 'Carte')) %}{% endif %}
+{% if territoire %}{% do sommaire.append(('territoire', 'Territoire')) %}{% endif %}
+{% if vue.carte or (territoire and territoire.points) %}{% do sommaire.append(('carte', 'Carte')) %}{% endif %}
 <div class="page" style="--c: {{ groupe.couleur }}">
   <nav class="ariane" aria-label="Fil d'Ariane"><a href="/">Weball</a><a href="/{{ groupe.slug }}">{{ groupe.nom }}</a><a href="/{{ groupe.slug }}/{{ type.slug }}">{{ type.nom_pluriel }}</a><span>{{ el.titre }}</span></nav>
   <article class="fiche">
@@ -101,7 +102,7 @@ function sansImage(img) {
           {%- for g, t, ch in chemins_cats if t.slug != type.slug %}<p class="classement-aussi">Aussi dans <a href="/{{ g.slug }}/{{ t.slug }}/categorie/{{ ch[-1].slug }}">{{ t.nom }} › {{ ch|map(attribute='nom')|join(' › ') }}</a></p>{% endfor %}
         </nav>
         {% if vue.faits %}
-        <dl class="faits-cles">{% for lib, v, note in vue.faits %}<div><dt>{{ lib }}</dt><dd>{{ v }}{{ sources_du(lib) }}{% if note %} <small>({{ note }})</small>{% endif %}</dd></div>{% endfor %}</dl>
+        <dl class="faits-cles">{% for lib, v, note in vue.faits %}<div><dt>{{ lib }}</dt><dd>{% if v in liens_faits %}<a href="{{ liens_faits[v] }}">{{ v }}</a>{% else %}{{ v }}{% endif %}{{ sources_du(lib) }}{% if note %} <small>({{ note }})</small>{% endif %}</dd></div>{% endfor %}</dl>
         {% endif %}
         {% if est_moderateur(request) %}<form class="enrichir" method="post" action="/fiche/{{ el.id }}/enrichir" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='INES enrichit la fiche (1 à 2 min)…'"><input type="hidden" name="csrf" value="{{ csrf_de(request) }}"><button type="submit">Enrichir la fiche avec INES</button>{% if request.query_params.get('galerie') %}<span class="enrichir-etat">{{ {'retiree': 'Photo retirée de la galerie.', 'principale': 'Photo principale changée.'}.get(request.query_params.get('galerie'), '') }}</span>{% endif %}{% if request.query_params.get('enrichie') %}<span class="enrichir-etat">{{ 'Fiche enrichie par INES.' if request.query_params.get('enrichie') == '1' else request.query_params.get('enrichie') }}</span>{% endif %}</form>{% endif %}
         {% if vue.boutons %}<p class="boutons">{% for nom, url in vue.boutons[:4] %}<a class="bouton {{ 'principal' if loop.first }}" href="{{ url }}" rel="nofollow noopener" target="_blank">{{ nom }} <span aria-hidden="true">↗</span></a>{% endfor %}</p>{% endif %}
@@ -118,7 +119,13 @@ function sansImage(img) {
         <section class="fiche-section presentation" id="presentation" aria-label="{{ presentation }}">{{ paragraphes(el.description) }}</section>
         {% endif %}
         {% for s in vue.sections %}{{ section(s) }}{% endfor %}
-        {% if vue.carte %}
+        {% if territoire %}{% include "_territoire.html" %}{% endif %}
+        {% if territoire and territoire.points %}
+        <section class="fiche-section" id="carte" aria-labelledby="t-carte">
+          <h2 id="t-carte">Carte</h2>
+          {% set points = territoire.points %}{% set titre_carte = 'Carte : ' ~ el.titre %}{% include "_carte_points.html" %}
+        </section>
+        {% elif vue.carte %}
         <section class="fiche-section" id="carte" aria-labelledby="t-carte">
           <h2 id="t-carte">Localisation</h2>
           {% set lat, lon = vue.carte %}
@@ -133,7 +140,7 @@ function sansImage(img) {
         <section class="encadre">
           <h2>{{ enc.titre }}</h2>
           {% if enc.lignes and enc.lignes[0][0] %}
-          <dl>{% for lib, v in enc.lignes %}<dt>{{ lib }}</dt><dd>{{ valeur(v) }}{{ sources_du(lib) }}</dd>{% endfor %}</dl>
+          <dl>{% for lib, v in enc.lignes %}<dt>{{ lib }}</dt><dd>{% if v is string and v in liens_faits %}<a href="{{ liens_faits[v] }}">{{ v }}</a>{% else %}{{ valeur(v) }}{% endif %}{{ sources_du(lib) }}</dd>{% endfor %}</dl>
           {% else %}
           {% for lib, v in enc.lignes %}<p>{{ valeur(v) }}</p>{% endfor %}
           {% endif %}

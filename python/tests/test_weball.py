@@ -659,3 +659,37 @@ def test_veille_historique_desaccords_et_tableau(monkeypatch):
     admin = client.get("/admin").text
     assert "Sources et veille" in admin and "fnac.com (1)" in admin and "1 000 → 1 484 (2025)" in admin
     assert "« 1954 » ou « 1957 »" in admin
+
+
+def test_territoire_carte_et_faits_cliquables(monkeypatch):
+    """Localité publiée par INES : communes, maires, lieux, carte ; le lieu de naissance mène à sa fiche."""
+    monkeypatch.setattr(main, "API_TOKEN", "jeton")
+    client, _ = _client()
+    entete = {"Authorization": "Bearer jeton"}
+
+    def publier(**f):
+        r = client.post("/api/fiches/import", json=f, headers=entete)
+        assert r.status_code == 200, r.text
+        return r.json()["url"].replace(main.SITE_URL, "")
+    assert "plan-points" not in client.get("/classeur/localite").text  # aucune fiche située : pas de carte
+    denis = publier(qid="Q47045", title="Saint-Denis", type_slug="localite", coordonnees={"lat": -20.87, "lon": 55.44},
+                    territoire={"niveau": "commune", "maire": "Anne Dupont", "population": 155634, "lieux": {"pharmacie": [
+                        {"nom": "</script><b>Pharmacie", "lat": -20.9, "lon": 55.4, "url": "javascript:alert(1)"}]}})
+    ile = publier(qid="Q17070", title="La Réunion", type_slug="localite", coordonnees={"lat": -21.1, "lon": 55.5},
+                  territoire={"niveau": "departement", "population": 889679, "nombres": {"restaurant": 954},
+                              "communes": [{"nom": "Saint-Denis", "qid": "Q47045", "maire": "Anne Dupont", "population": 155634,
+                                            "lat": -20.9, "lon": 55.4}, {"nom": "Salazie", "population": 7000}],
+                              "sources": [{"nom": "Répertoire national des élus", "url": "https://www.data.gouv.fr/x"}]})
+    page = client.get(ile).text
+    assert f'<a href="{denis}">Saint-Denis</a>' in page and "Anne Dupont" in page and "889\u202f679" in page
+    assert "Restaurants" in page and 'id="plan-points"' in page and "Répertoire national des élus" in page
+    page = client.get(denis).text
+    assert "Pharmacies (1)" in page and "javascript:" not in page and "</script><b>" not in page
+    assert client.get("/classeur/localite").text.count('"g": "Fiches"') == 2
+    hugo = publier(qid="Q535", title="Victor Hugo", type_slug="personnalite", faits={"lieu_naissance": "Saint-Denis"},
+                   coordonnees={"lat": 1, "lon": 1}, relations=[{"propriete": "P19", "relation": "lieu de naissance",
+                                                                 "qid": "Q47045", "nom": "Saint-Denis"}])
+    page = client.get(hugo).text
+    assert page.count(f'<a href="{denis}">Saint-Denis</a>') == 2  # le fait et « Liée à »
+    assert "plan" not in page.split("<article")[1].split("</article>")[0]  # une personne n'est jamais située
+    assert "Lieu de naissance de" in client.get(denis).text
