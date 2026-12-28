@@ -694,3 +694,104 @@ def test_territoire_carte_et_faits_cliquables(monkeypatch):
     assert page.count(f'<a href="{denis}">Saint-Denis</a>') == 2  # le fait et « Liée à »
     assert "plan" not in page.split("<article")[1].split("</article>")[0]  # une personne n'est jamais située
     assert "Lieu de naissance de" in client.get(denis).text
+
+
+def test_admin_pilote_la_boucle_dans_ines(monkeypatch):
+    """/admin lit et écrit les réglages de la boucle dans INES, sans copie ; INES muet, la page s'affiche quand même."""
+    import httpx
+    from fastapi.responses import Response
+    from weball import arbre, membres
+    monkeypatch.setenv("WEBALL_MODERATEURS", "modo-1")
+    monkeypatch.setattr(main, "API_TOKEN", "jeton")
+    client, Session = _client()
+    with Session() as db:
+        db.add(Element(type_slug="localite", slug="ile", titre="Île", donnees={"wikidata_id": "Q1", "territoire": {
+            "niveau": "departement", "population": 10, "communes": [{"nom": "A", "qid": "Q2", "maire": "M"}]}}))
+        db.commit()
+
+    def connecter(sub):
+        tmp = Response()
+        membres.ecrire_session(tmp, {"membre": {"sub": sub, "email": "m@exemple.fr", "nom": "Modo"}, "csrf": "jeton-csrf"}, https=False)
+        client.cookies.clear()
+        client.cookies.set(membres.COOKIE, tmp.headers["set-cookie"].split(";")[0].split("=", 1)[1])
+    appels = []
+
+    def lire(url, headers, params, timeout):
+        assert headers == {"Authorization": "Bearer jeton"} and url.endswith("/api/weball/liaisons")
+        return httpx.Response(200, json={"active": False, "par_jour": 20, "priorite": "Q17070", "aujourdhui": 3,
+                                         "comptes": {"a_valider": 1}, "lignes": [{
+                                             "qid": "Q5", "nom": "Le Chaudron", "description": "quartier", "type_slug": "localite",
+                                             "raison": "À voir", "citations": 1, "weball_url": None,
+                                             "cite_par": [{"qid": "Q1", "nom": "Saint-Denis", "relation": "quartier"}]}]})
+
+    class Ines:
+        def __init__(self, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): pass
+
+        async def request(self, methode, url, headers, json):
+            appels.append((methode, url.split("/liaisons")[1], json))
+            return httpx.Response(409, json={"detail": "Fiche déjà créée"}) if url.endswith("Q6") else httpx.Response(200, json={})
+    monkeypatch.setattr(main.httpx, "get", lire)
+    monkeypatch.setattr(main.httpx, "AsyncClient", Ines)
+    connecter("modo-1")
+    page = client.get("/admin").text
+    assert "À l’arrêt" in page and "Le Chaudron" in page and 'value="Q17070"' in page and ">Écarter<" in page
+    assert "Fiches des communes (0/1)" in page  # complétude : ce qui manque au territoire
+
+    def agir(**v):
+        return client.post("/admin/liaisons", data={"csrf": "jeton-csrf", **v}, follow_redirects=False)
+    assert agir(action="demarrer").status_code == 303
+    agir(action="regler", par_jour="30", priorite="Q17070")
+    agir(action="ecarter", qid="Q5")
+    assert appels == [("PATCH", "", {"active": True}), ("PATCH", "", {"par_jour": 30, "priorite": "Q17070"}),
+                      ("POST", "/Q5", {"action": "ecarter"})]
+    assert "Fiche+d%C3%A9j%C3%A0" in agir(action="creer", qid="Q6").headers["location"]
+    assert agir(action="regler", par_jour="999").status_code == 422
+    assert agir(action="creer", qid="../relever").status_code == 422
+    assert client.post("/admin/liaisons", data={"csrf": "faux", "action": "demarrer"}).status_code == 400
+    connecter("membre-1")
+    assert agir(action="demarrer").status_code == 403
+
+    def panne(*a, **k):
+        raise httpx.ConnectError("non")
+    monkeypatch.setattr(main.httpx, "get", panne)
+    connecter("modo-1")
+    r = client.get("/admin")
+    assert r.status_code == 200 and "INES ne répond pas" in r.text
+
+    # L'arbre suit INES ; INES muet, l'arbre en service reste
+    en_service = {"localite": ()}
+    monkeypatch.setattr(arbre, "SOURCE", "ines")
+    monkeypatch.setattr(arbre, "INES_API_URL", "")
+    assert arbre.rafraichir(en_service) is False and en_service == {"localite": ()} and arbre.SOURCE == "ines"
+
+
+def test_completude():
+    from types import SimpleNamespace as N
+    from weball import completude
+    vide = N(type_slug="personnalite", titre="X", image=None, description=None, classements=[], donnees={})
+    assert completude.score(vide)[0] == 0 and "Naissance" in completude.score(vide)[1]
+    plein = N(type_slug="personnalite", titre="Y", image="x.jpg", description="a" * 700, classements=[1], donnees={
+        "wikidata_id": "Q1", "sources": ["a", "b"], "relations": [{"qid": "Q2"}], "date_naissance": "1950", "nationalite": "France"})
+    assert completude.score(plein, {"Q2"}) == (100, [])
+    assert completude.score(plein)[1] == ["Liens vers d'autres fiches"]
+    assert completude.tableau([vide, plein])["faibles"][0][2] is vide
+
+
+def test_portrait_et_culture_d_un_territoire():
+    client, Session = _client()
+    with Session() as db:
+        db.add(Element(type_slug="localite", slug="reunion", titre="La Réunion", donnees={"wikidata_id": "Q17070", "territoire": {
+            "niveau": "departement", "chiffres": [{"nom": "Niveau de vie", "valeur": 19110.0, "unite": "€", "annee": "2023"},
+                                                  {"nom": "Pauvreté", "valeur": 36.4, "unite": "%", "annee": "2023"}],
+            "culture_nombres": {"personnalites": 117}, "culture": {"personnalites": [{"nom": "Roland Garros", "qid": "Q7", "description": "aviateur"}],
+                        "monuments": [{"nom": "Villa Folio", "qid": "Q8", "lat": -21.0, "lon": 55.4}]}},
+            "relations": [{"propriete": "~P19", "relation": "né ici", "qid": "Q7", "nom": "Roland Garros"}]}))
+        db.add(Element(type_slug="personnalite", slug="garros", titre="Roland Garros", donnees={"wikidata_id": "Q7"}))
+        db.commit()
+        page = client.get(main.url_fiche(db.query(Element).filter_by(slug="reunion").one())).text
+        garros = main.url_fiche(db.query(Element).filter_by(slug="garros").one())
+    assert "19\u202f110 €" in page and "36,4 %" in page
+    assert f'<a href="{garros}">Roland Garros</a>' in page and "Monuments protégés (1)" in page and "(les 1 plus connus sur 117)" in page
+    assert page.count("Villa Folio") >= 2  # liste et carte

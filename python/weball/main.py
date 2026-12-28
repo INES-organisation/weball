@@ -20,7 +20,7 @@ from slugify import slugify
 from sqlalchemy import String, delete, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import arbre, ines, membres, veille
+from . import arbre, completude, ines, membres, veille
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
 from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
@@ -57,6 +57,23 @@ async def _demarrer_veille() -> None:
     if veille.ACTIVE and API_TOKEN:
         import asyncio
         app.state.veille = asyncio.create_task(veille.boucle())
+
+
+async def _relire_arbre() -> None:
+    """L'arbre des catégories suit INES tout seul : relu toutes les 15 minutes, sans redémarrage."""
+    import asyncio
+    while True:
+        await asyncio.sleep(900)
+        await asyncio.to_thread(arbre.rafraichir, ARBRE)
+
+
+@app.on_event("startup")
+async def _demarrer_arbre() -> None:
+    if ines.INES_API_URL:
+        import asyncio
+        app.state.arbre = asyncio.create_task(_relire_arbre())
+
+
 app.mount("/static", StaticFiles(directory=ICI / "static"), name="static")
 # Photos et logos hérités du site PHP (chemins /photos/x.jpg et /logos/x.png en base).
 PUBLIC = ICI.parents[1] / "public"
@@ -270,11 +287,75 @@ def admin(request: Request, db: Session = Depends(get_db)):
     props = db.scalars(select(Proposition).order_by(Proposition.cree_le.desc()).limit(8)).all()
     pstats = dict(db.execute(select(Proposition.statut, func.count()).group_by(Proposition.statut)).all())
     contributeurs = db.scalar(select(func.count(func.distinct(Proposition.auteur_sub))))
+    fiches = db.scalars(select(Element).where(Element.type_slug.in_(TYPES_PAR_SLUG))).all()
+    statut = request.query_params.get("statut")
+    statut = statut if statut in STATUTS_LIAISON else "a_valider"
     return _page(request, "admin.html", {
         "par_groupe": par_groupe, "total": total, "sans_cat": sans_cat, "a_classer": a_classer,
         "props": props, "pstats": pstats, "contributeurs": contributeurs, "comptes": comptes,
         "elements": _elements_de(db, props), "arbre_source": "INES" if arbre.SOURCE == "ines" else "copie locale",
-        "veille": veille.tableau(db.scalars(select(Element).where(Element.type_slug.in_(TYPES_PAR_SLUG))))})
+        "veille": veille.tableau(fiches), "completude": completude.tableau(fiches),
+        "liaisons": _liaisons_ines(statut), "statut": statut, "STATUTS": STATUTS_LIAISON,
+        "message": request.query_params.get("message")})
+
+
+# --- Boucle de liaison, pilotée ici et tenue par INES -----------------------------------------
+# Rien n'est recopié dans Weball : chaque affichage lit INES, chaque action y est écrite (/admin/items d'INES
+# montre donc toujours la même chose).
+STATUTS_LIAISON = {"a_valider": "À valider", "a_creer": "À créer", "en_attente": "En attente", "a_trier": "À trier",
+                   "cree": "Créées", "ecarte": "Écartées", "erreur": "En erreur"}
+
+
+def _adresse_liaisons(chemin: str = "") -> dict:
+    base = os.environ.get("WEBALL_INES_API_URL", "http://ines-backend:8000").rstrip("/")
+    return {"url": f"{base}/api/weball/liaisons{chemin}", "headers": {"Authorization": f"Bearer {API_TOKEN}"}}
+
+
+def _liaisons_ines(statut: str) -> dict | None:
+    """Réglages, comptes et lignes de la boucle. None si INES ne répond pas : le reste du tableau s'affiche."""
+    if not API_TOKEN:
+        return None
+    try:
+        r = httpx.get(**_adresse_liaisons(), params={"statut": statut, "limite": 30}, timeout=8)
+        return r.json() if r.status_code == 200 else None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+@app.post("/admin/liaisons")
+async def piloter_liaisons(request: Request):
+    """Démarrer, arrêter, régler, relever, créer ou écarter : l'action est faite dans INES."""
+    from urllib.parse import urlencode
+    form = await _formulaire(request)
+    _moderateur_csrf(request, str(form.get("csrf") or ""))
+    action, qid = str(form.get("action") or ""), str(form.get("qid") or "").strip()
+    statut = form.get("statut") if form.get("statut") in STATUTS_LIAISON else "a_valider"
+    if action in ("demarrer", "arreter"):
+        appel, corps = ("PATCH", ""), {"active": action == "demarrer"}
+    elif action == "regler":
+        n, priorite = str(form.get("par_jour") or ""), str(form.get("priorite") or "").strip()
+        if not n.isdigit() or not 1 <= int(n) <= 200 or not re.fullmatch(r"(Q\d+)?", priorite):
+            raise HTTPException(422, "Plafond entre 1 et 200, priorité de la forme Q17070")
+        appel, corps = ("PATCH", ""), {"par_jour": int(n), "priorite": priorite}
+    elif action == "relever":
+        appel, corps = ("POST", "/relever"), None
+    elif action in ("creer", "ecarter") and re.fullmatch(r"Q\d+", qid):
+        appel, corps = ("POST", f"/{qid}"), {"action": action}
+    elif action == "arbre":
+        import asyncio
+        ok = await asyncio.to_thread(arbre.rafraichir, ARBRE)
+        return RedirectResponse("/admin?" + urlencode({"message": "Arbre relu dans INES" if ok else "INES ne répond pas : arbre inchangé"}), status_code=303)
+    else:
+        raise HTTPException(422, "Action inconnue")
+    try:
+        async with httpx.AsyncClient(timeout=180) as client:
+            r = await client.request(appel[0], **_adresse_liaisons(appel[1]), json=corps)
+        detail = r.json().get("detail") if r.status_code != 200 else None
+        message = "C'est enregistré dans INES" if r.status_code == 200 else \
+            detail if isinstance(detail, str) else "INES a refusé l'action"
+    except (httpx.HTTPError, ValueError):
+        message = "INES ne répond pas pour le moment"
+    return RedirectResponse("/admin?" + urlencode({"statut": statut, "message": message}) + "#liaisons", status_code=303)
 
 
 # --- Publication directe depuis INES (Items validés) ------------------------------------------
@@ -971,6 +1052,8 @@ def liens_croises(db: Session, el: Element) -> list[tuple[str, list[tuple[str, s
         rels = [r for r in rels if r.get("relation") != "commune"]
     if (d.get("territoire") or {}).get("lieux"):  # déjà dans « Quartiers et villages »
         rels = [r for r in rels if r.get("relation") != "quartier"]
+    if (d.get("territoire") or {}).get("culture"):  # déjà dans « Culture et histoire »
+        rels = [r for r in rels if r.get("relation") not in ("né ici", "œuvre liée", "monument")]
     qids = {r.get("qid") for r in rels if r.get("qid")}
     cibles = {e.donnees.get("wikidata_id"): e for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
               if e.type_slug in TYPES_PAR_SLUG and e.id != el.id} if qids else {}
@@ -1011,8 +1094,18 @@ LIEUX = {"quartier": "Quartiers et villages", "alimentation": "Commerces aliment
          "pharmacie": "Pharmacies", "hopital": "Hôpitaux", "ecole": "Établissements d'enseignement",
          "service": "Services publics", "banque": "Banques", "culte": "Lieux de culte", "hotel": "Hébergements",
          "musee": "Musées et galeries", "point_de_vue": "Sites et points de vue", "patrimoine": "Patrimoine",
-         "sport": "Équipements sportifs", "parc": "Parcs et jardins", "plage": "Plages", "cascade": "Cascades",
+         "sport": "Équipements sportifs", "activite": "Activités et loisirs", "parc": "Parcs et jardins", "plage": "Plages", "cascade": "Cascades",
          "sommet": "Sommets et volcans", "aeroport": "Aéroports et aérodromes"}
+
+
+CULTURE = {"personnalites": "Personnalités nées ici", "oeuvres": "Œuvres et médias liés", "monuments": "Monuments protégés"}
+
+
+def _chiffre(x: dict) -> str:
+    """19110.0, « € » → « 19 110 € » ; 36.4, « % » → « 36,4 % »."""
+    v = float(x["valeur"])
+    n = f"{v:,.0f}" if v.is_integer() else f"{v:,.1f}"
+    return f"{n.replace(',', chr(0x202f)).replace('.', ',')} {x.get('unite') or ''}".strip()
 
 
 def _lien_externe(url) -> str | None:
@@ -1026,7 +1119,8 @@ def vue_territoire(db: Session, el: Element) -> dict | None:
         return None
     communes = [dict(c) for c in t.get("communes") or [] if isinstance(c, dict) and c.get("nom")]
     quartiers = (t.get("lieux") or {}).get("quartier") or []
-    qids = [c["qid"] for c in [*communes, *quartiers] if c.get("qid")]
+    culture = t.get("culture") or {}
+    qids = [c["qid"] for c in [*communes, *quartiers, *(x for v in culture.values() for x in v)] if c.get("qid")]
     fiches = {e.donnees["wikidata_id"]: url_fiche(e) for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
               if e.type_slug in TYPES_PAR_SLUG} if qids else {}
     points = []
@@ -1041,7 +1135,15 @@ def vue_territoire(db: Session, el: Element) -> dict | None:
         if liste:
             lieux.append((nom, liste, max(len(liste), (t.get("nombres") or {}).get(cle) or 0)))
             points += [{"g": nom, "n": x["nom"], "a": x["lat"], "o": x["lon"], "u": x["url"]} for x in liste]
-    return {"population": t.get("population"), "maire": t.get("maire"), "communes": communes, "lieux": lieux,
+    cultures = []
+    for cle, nom in CULTURE.items():
+        liste = [{**x, "fiche": fiches.get(x.get("qid"))} for x in culture.get(cle) or [] if isinstance(x, dict) and x.get("nom")]
+        if liste:
+            cultures.append((nom, liste, max(len(liste), (t.get("culture_nombres") or {}).get(cle) or 0)))
+            points += [{"g": nom, "n": x["nom"], "a": x["lat"], "o": x["lon"],
+                        "u": x["fiche"] or f"https://www.wikidata.org/wiki/{x['qid']}"} for x in liste if x.get("lat") is not None]
+    return {"chiffres": [{**x, "texte": _chiffre(x)} for x in t.get("chiffres") or [] if x.get("valeur") is not None],
+            "culture": cultures, "population": t.get("population"), "maire": t.get("maire"), "communes": communes, "lieux": lieux,
             "nombres": [(nom, t["nombres"][k]) for k, nom in LIEUX.items() if (t.get("nombres") or {}).get(k)],
             "entreprises": [{**x, "url": _lien_externe(x.get("url"))} for x in t.get("entreprises") or [] if x.get("nom")],
             "entreprises_total": t.get("entreprises_total") or len(t.get("entreprises") or []),

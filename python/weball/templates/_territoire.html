@@ -6,6 +6,10 @@
     {% if territoire.communes %}<div class="chiffre"><strong>{{ territoire.communes|length }}</strong><span>Communes</span></div>{% endif %}
     {% for nom, n in territoire.nombres %}<div class="chiffre"><strong>{{ nombre(n) }}</strong><span>{{ nom }}</span></div>{% endfor %}
   </div>
+  {% if territoire.chiffres %}
+  <h3>En chiffres</h3>
+  <dl class="portrait">{% for x in territoire.chiffres %}<div><dt>{{ x.nom }}{% if x.annee %} <small>({{ x.annee }})</small>{% endif %}</dt><dd>{{ x.texte }}</dd></div>{% endfor %}</dl>
+  {% endif %}
   {% if territoire.communes %}
   <h3>Communes et maires</h3>
   <div class="defile"><table class="communes">
@@ -20,6 +24,13 @@
   {% if territoire.entreprises %}
   <details class="lieux-territoire"><summary>Grandes entreprises et entreprises intermédiaires ayant leur siège ici ({% if territoire.entreprises_total > territoire.entreprises|length %}les {{ territoire.entreprises|length }} plus grandes sur {{ nombre(territoire.entreprises_total) }}{% else %}{{ territoire.entreprises|length }}{% endif %})</summary>
     <ul>{% for x in territoire.entreprises %}<li>{% if x.url %}<a href="{{ x.url }}" rel="nofollow noopener" target="_blank">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}{% if x.commune %} <small>{{ x.commune }}</small>{% endif %}</li>{% endfor %}</ul></details>
+  {% endif %}
+  {% if territoire.culture %}
+  <h3>Culture et histoire</h3>
+  {% for nom, liste, total in territoire.culture %}
+  <details class="lieux-territoire"><summary>{{ nom }} ({% if total > liste|length %}les {{ liste|length }} plus connus sur {{ nombre(total) }}{% else %}{{ total }}{% endif %})</summary>
+    <ul>{% for x in liste %}<li>{% if x.fiche %}<a href="{{ x.fiche }}">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}{% if x.description %} <small>{{ x.description }}</small>{% endif %}</li>{% endfor %}</ul></details>
+  {% endfor %}
   {% endif %}
   {% if territoire.sources %}<p class="detail">Sources : {% for s in territoire.sources %}<a href="{{ s.url }}" rel="nofollow noopener" target="_blank">{{ s.nom }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
 </section>

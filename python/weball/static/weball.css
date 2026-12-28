@@ -458,3 +458,17 @@ sup.renvoi a { text-decoration: none; color: var(--accent, #1c7ed6); }
 .lieux-territoire { border-top: 1px solid var(--ligne); padding: .7rem 0; }
 .lieux-territoire summary { cursor: pointer; font-weight: 600; }
 .lieux-territoire ul { columns: 16rem; margin: .7rem 0 0; padding-left: 1.1rem; font-size: .95rem; }
+
+/* Portrait chiffré d'un territoire, pilotage de la boucle et complétude (/admin) */
+.portrait { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; margin: .5rem 0 1.2rem; }
+.portrait div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--ligne); }
+.portrait dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.portrait small, .lieux-territoire li small { color: var(--doux); }
+.pilotage { margin: 1rem 0; }
+.panneau li small.manque, .pilotage li small { white-space: normal; }
+.actions-liaisons { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.actions-liaisons form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0; }
+.actions-liaisons input[type=number] { width: 5rem; }
+.actions-liaisons input[type=text] { width: 7rem; }
+.onglets-liaisons { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1rem 0 .5rem; }
+.onglets-liaisons [aria-current] { font-weight: 700; text-decoration: none; }
