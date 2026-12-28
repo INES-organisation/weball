@@ -673,7 +673,8 @@ def test_territoire_carte_et_faits_cliquables(monkeypatch):
         return r.json()["url"].replace(main.SITE_URL, "")
     assert "plan-points" not in client.get("/classeur/localite").text  # aucune fiche située : pas de carte
     denis = publier(qid="Q47045", title="Saint-Denis", type_slug="localite", coordonnees={"lat": -20.87, "lon": 55.44},
-                    territoire={"niveau": "commune", "maire": "Anne Dupont", "population": 155634, "lieux": {"pharmacie": [
+                    territoire={"niveau": "commune", "maire": "Anne Dupont", "population": 155634, "nombres": {"pharmacie": 900},
+                                "lieux": {"quartier": [{"nom": "Le Chaudron", "qid": "Q9", "lat": -20.9, "lon": 55.4}], "pharmacie": [
                         {"nom": "</script><b>Pharmacie", "lat": -20.9, "lon": 55.4, "url": "javascript:alert(1)"}]}})
     ile = publier(qid="Q17070", title="La Réunion", type_slug="localite", coordonnees={"lat": -21.1, "lon": 55.5},
                   territoire={"niveau": "departement", "population": 889679, "nombres": {"restaurant": 954},
@@ -684,7 +685,7 @@ def test_territoire_carte_et_faits_cliquables(monkeypatch):
     assert f'<a href="{denis}">Saint-Denis</a>' in page and "Anne Dupont" in page and "889\u202f679" in page
     assert "Restaurants" in page and 'id="plan-points"' in page and "Répertoire national des élus" in page
     page = client.get(denis).text
-    assert "Pharmacies (1)" in page and "javascript:" not in page and "</script><b>" not in page
+    assert "Pharmacies (1 affichés sur 900)" in page and "Quartiers et villages (1)" in page and "javascript:" not in page and "</script><b>" not in page
     assert client.get("/classeur/localite").text.count('"g": "Fiches"') == 2
     hugo = publier(qid="Q535", title="Victor Hugo", type_slug="personnalite", faits={"lieu_naissance": "Saint-Denis"},
                    coordonnees={"lat": 1, "lon": 1}, relations=[{"propriete": "P19", "relation": "lieu de naissance",

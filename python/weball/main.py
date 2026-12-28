@@ -969,6 +969,8 @@ def liens_croises(db: Session, el: Element) -> list[tuple[str, list[tuple[str, s
     rels = [r for r in d.get("relations") or [] if isinstance(r, dict) and r.get("nom")]
     if (d.get("territoire") or {}).get("communes"):  # déjà dans le tableau « Communes et maires »
         rels = [r for r in rels if r.get("relation") != "commune"]
+    if (d.get("territoire") or {}).get("lieux"):  # déjà dans « Quartiers et villages »
+        rels = [r for r in rels if r.get("relation") != "quartier"]
     qids = {r.get("qid") for r in rels if r.get("qid")}
     cibles = {e.donnees.get("wikidata_id"): e for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
               if e.type_slug in TYPES_PAR_SLUG and e.id != el.id} if qids else {}
@@ -1004,8 +1006,13 @@ def liens_des_faits(db: Session, el: Element) -> dict[str, str]:
             if e.type_slug in TYPES_PAR_SLUG and e.id != el.id}
 
 
-LIEUX = {"restaurant": "Restaurants", "pharmacie": "Pharmacies", "hopital": "Hôpitaux", "ecole": "Établissements scolaires",
-         "hotel": "Hôtels", "musee": "Musées"}
+LIEUX = {"quartier": "Quartiers et villages", "alimentation": "Commerces alimentaires", "boutique": "Boutiques",
+         "restaurant": "Restaurants", "restauration_rapide": "Restauration rapide", "cafe": "Cafés, bars et glaciers",
+         "pharmacie": "Pharmacies", "hopital": "Hôpitaux", "ecole": "Établissements d'enseignement",
+         "service": "Services publics", "banque": "Banques", "culte": "Lieux de culte", "hotel": "Hébergements",
+         "musee": "Musées et galeries", "point_de_vue": "Sites et points de vue", "patrimoine": "Patrimoine",
+         "sport": "Équipements sportifs", "parc": "Parcs et jardins", "plage": "Plages", "cascade": "Cascades",
+         "sommet": "Sommets et volcans", "aeroport": "Aéroports et aérodromes"}
 
 
 def _lien_externe(url) -> str | None:
@@ -1018,7 +1025,8 @@ def vue_territoire(db: Session, el: Element) -> dict | None:
     if not isinstance(t, dict):
         return None
     communes = [dict(c) for c in t.get("communes") or [] if isinstance(c, dict) and c.get("nom")]
-    qids = [c["qid"] for c in communes if c.get("qid")]
+    quartiers = (t.get("lieux") or {}).get("quartier") or []
+    qids = [c["qid"] for c in [*communes, *quartiers] if c.get("qid")]
     fiches = {e.donnees["wikidata_id"]: url_fiche(e) for e in db.scalars(select(Element).where(_wikidata_id().in_(qids)))
               if e.type_slug in TYPES_PAR_SLUG} if qids else {}
     points = []
@@ -1028,13 +1036,13 @@ def vue_territoire(db: Session, el: Element) -> dict | None:
             points.append({"g": "Communes", "n": c["nom"], "a": c["lat"], "o": c["lon"], "u": c["fiche"]})
     lieux = []
     for cle, nom in LIEUX.items():
-        liste = [{**x, "url": _lien_externe(x.get("url"))} for x in (t.get("lieux") or {}).get(cle) or []
+        liste = [{**x, "url": fiches.get(x.get("qid")) or _lien_externe(x.get("url"))} for x in (t.get("lieux") or {}).get(cle) or []
                  if isinstance(x, dict) and x.get("nom")]
         if liste:
-            lieux.append((nom, liste))
+            lieux.append((nom, liste, max(len(liste), (t.get("nombres") or {}).get(cle) or 0)))
             points += [{"g": nom, "n": x["nom"], "a": x["lat"], "o": x["lon"], "u": x["url"]} for x in liste]
     return {"population": t.get("population"), "maire": t.get("maire"), "communes": communes, "lieux": lieux,
-            "nombres": [(LIEUX[k], n) for k, n in (t.get("nombres") or {}).items() if k in LIEUX],
+            "nombres": [(nom, t["nombres"][k]) for k, nom in LIEUX.items() if (t.get("nombres") or {}).get(k)],
             "entreprises": [{**x, "url": _lien_externe(x.get("url"))} for x in t.get("entreprises") or [] if x.get("nom")],
             "entreprises_total": t.get("entreprises_total") or len(t.get("entreprises") or []),
             "sources": [x for x in t.get("sources") or [] if _lien_externe(x.get("url"))], "points": points}

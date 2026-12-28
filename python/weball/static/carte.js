@@ -4,7 +4,8 @@
   if (!zone || !donnees) return;
   const points = JSON.parse(donnees.textContent);
   const BASE = 'https://unpkg.com/leaflet@1.9.4/dist/';
-  const COULEURS = ['#1f6feb', '#c2410c', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#a16207'];
+  const COULEURS = ['#1f6feb', '#c2410c', '#15803d', '#b91c1c', '#7e22ce', '#0f766e', '#a16207', '#be185d', '#4d7c0f', '#0369a1', '#6b7280'];
+  const VISIBLES = 2;  // au-delà, les groupes attendent d'être cochés : des centaines de points seraient illisibles
   const element = (nom, attributs) => Object.assign(document.createElement(nom), attributs);
 
   const dessiner = () => {
@@ -13,7 +14,7 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>' }).addTo(carte);
     const groupes = {};
     points.forEach(p => {
-      const g = groupes[p.g] ??= { calque: L.layerGroup().addTo(carte), couleur: COULEURS[Object.keys(groupes).length % COULEURS.length], n: 0 };
+      const g = groupes[p.g] ??= { calque: L.layerGroup(), couleur: COULEURS[Object.keys(groupes).length % COULEURS.length], n: 0 };
       g.n++;
       // Le nom vient de sources ouvertes à tous : inséré comme texte, jamais comme HTML
       const bulle = p.u ? element('a', { href: p.u, textContent: p.n }) : element('span', { textContent: p.n });
@@ -22,9 +23,10 @@
         .bindPopup(bulle).addTo(g.calque);
     });
     const noms = Object.keys(groupes);
+    noms.slice(0, VISIBLES).forEach(n => groupes[n].calque.addTo(carte));
     if (noms.length > 1) L.control.layers(null, Object.fromEntries(noms.map(n => [
       `<span class="plan-pastille" style="background:${groupes[n].couleur}"></span> ${n} (${groupes[n].n})`, groupes[n].calque])),
-      { collapsed: matchMedia('(max-width: 640px)').matches }).addTo(carte);
+      { collapsed: noms.length > 6 || matchMedia('(max-width: 640px)').matches }).addTo(carte);
     carte.fitBounds(L.latLngBounds(points.map(p => [p.a, p.o])), { padding: [30, 30], maxZoom: 13 });
   };
 

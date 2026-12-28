@@ -5,7 +5,6 @@
     {% if territoire.population %}<div class="chiffre"><strong>{{ nombre(territoire.population) }}</strong><span>Habitants</span></div>{% endif %}
     {% if territoire.communes %}<div class="chiffre"><strong>{{ territoire.communes|length }}</strong><span>Communes</span></div>{% endif %}
     {% for nom, n in territoire.nombres %}<div class="chiffre"><strong>{{ nombre(n) }}</strong><span>{{ nom }}</span></div>{% endfor %}
-    {% for nom, liste in territoire.lieux %}<div class="chiffre"><strong>{{ liste|length }}</strong><span>{{ nom }}</span></div>{% endfor %}
   </div>
   {% if territoire.communes %}
   <h3>Communes et maires</h3>
@@ -14,9 +13,9 @@
     <tbody>{% for c in territoire.communes %}<tr><td>{% if c.fiche %}<a href="{{ c.fiche }}">{{ c.nom }}</a>{% else %}{{ c.nom }}{% endif %}</td><td>{{ c.maire or '' }}</td><td>{{ nombre(c.population) if c.population }}</td></tr>{% endfor %}</tbody>
   </table></div>
   {% endif %}
-  {% for nom, liste in territoire.lieux %}
-  <details class="lieux-territoire"><summary>{{ nom }} ({{ liste|length }})</summary>
-    <ul>{% for x in liste %}<li>{% if x.url %}<a href="{{ x.url }}" rel="nofollow noopener" target="_blank">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}</li>{% endfor %}</ul></details>
+  {% for nom, liste, total in territoire.lieux %}
+  <details class="lieux-territoire"><summary>{{ nom }} ({% if total > liste|length %}{{ liste|length }} affichés sur {{ nombre(total) }}{% else %}{{ total }}{% endif %})</summary>
+    <ul>{% for x in liste %}<li>{% if x.url and x.url.startswith('/') %}<a href="{{ x.url }}">{{ x.nom }}</a>{% elif x.url %}<a href="{{ x.url }}" rel="nofollow noopener" target="_blank">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}</li>{% endfor %}</ul></details>
   {% endfor %}
   {% if territoire.entreprises %}
   <details class="lieux-territoire"><summary>Grandes entreprises et entreprises intermédiaires ayant leur siège ici ({% if territoire.entreprises_total > territoire.entreprises|length %}les {{ territoire.entreprises|length }} plus grandes sur {{ nombre(territoire.entreprises_total) }}{% else %}{{ territoire.entreprises|length }}{% endif %})</summary>
