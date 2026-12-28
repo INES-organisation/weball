@@ -21,6 +21,9 @@
     {% for c in rubriques %}<a href="{{ base }}/categorie/{{ c.slug }}" class="{{ 'vide' if not par_categorie.get(c.slug) }}">{{ c.nom }} <small>{{ par_categorie.get(c.slug, 0) }}</small></a>{% endfor %}
   </nav>
   {% endif %}
+  {% if points %}
+  <section class="carte-liste" aria-labelledby="t-carte-liste"><h2 id="t-carte-liste">Carte</h2>{% set titre_carte = 'Carte : ' ~ type.nom_pluriel %}{% include "_carte_points.html" %}</section>
+  {% endif %}
   <div class="liste {{ 'sans-filtres' if not sections }}">
     {% if sections %}
     <aside class="filtres" aria-label="Affiner">

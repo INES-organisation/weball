@@ -78,6 +78,20 @@ def charger_arbre(url: str = INES_API_URL, timeout: float = 3) -> dict[str, tupl
     return depuis_repli()
 
 
+def rafraichir(arbre: dict[str, tuple[Categorie, ...]]) -> bool:
+    """Relit l'arbre d'INES et met `arbre` à jour sur place. INES muet : l'arbre en service est gardé tel quel."""
+    global SOURCE
+    avant = SOURCE
+    nouveau = charger_arbre()
+    if SOURCE != "ines":
+        SOURCE = avant
+        return False
+    arbre.update(nouveau)
+    for slug in arbre.keys() - nouveau.keys():
+        del arbre[slug]
+    return True
+
+
 def chemin(categories: tuple[Categorie, ...], slug: str) -> list[Categorie] | None:
     """Catégories de la racine jusqu'à `slug` inclus, ou None."""
     for c in categories:

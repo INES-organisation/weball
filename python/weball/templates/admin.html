@@ -6,7 +6,8 @@
   <header class="tete-page" style="--c: var(--accent)">
     <p class="surtitre">Administration</p>
     <h1>Tableau de bord</h1>
-    <p class="chapo">Arbre des catégories lu depuis : <strong>{{ arbre_source }}</strong>. Il se modifie dans INES.</p>
+    <p class="chapo">Arbre des catégories lu depuis : <strong>{{ arbre_source }}</strong>. Il se modifie dans INES et se relit ici toutes les 15 minutes.</p>
+    {% if message %}<p role="status"><strong>{{ message }}</strong></p>{% endif %}
   </header>
   <div class="tableau">
     <div class="chiffres">
@@ -23,6 +24,26 @@
       <a class="bouton" href="{{ INES_URL }}/admin/items?source=weball" rel="noopener">Items Weball dans INES</a>
       <a class="bouton" href="/sitemap.xml">Sitemap</a>
     </p>
+    {% macro action(nom, libelle, qid='', principal=false) %}<form method="post" action="/admin/liaisons"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ nom }}"><input type="hidden" name="statut" value="{{ statut }}">{% if qid %}<input type="hidden" name="qid" value="{{ qid }}">{% endif %}<button class="bouton{{ ' principal' if principal }}" type="submit">{{ libelle }}</button></form>{% endmacro %}
+    <section class="panneau pilotage" id="liaisons">
+      <h2>Création automatique de fiches</h2>
+      {% if liaisons %}
+      <p>{{ 'En marche' if liaisons.active else 'À l’arrêt' }} · {{ liaisons.aujourdhui }} fiche{{ 's' if liaisons.aujourdhui > 1 }} sur {{ liaisons.par_jour }} aujourd’hui. Les réglages et la file sont ceux d’INES : une action ici s’y voit aussitôt, et inversement.</p>
+      <div class="actions-liaisons">
+        {{ action('arreter', 'Arrêter') if liaisons.active else action('demarrer', 'Démarrer', principal=true) }}
+        {{ action('relever', 'Relever sans publier') }}
+        {{ action('arbre', 'Relire l’arbre') }}
+        <form method="post" action="/admin/liaisons"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="regler"><input type="hidden" name="statut" value="{{ statut }}">
+          <label>Plafond par jour <input type="number" name="par_jour" min="1" max="200" value="{{ liaisons.par_jour }}" required></label>
+          <label>À compléter d’abord <input type="text" name="priorite" value="{{ liaisons.priorite or '' }}" pattern="(Q[0-9]+)?" placeholder="Q17070" title="Identifiant Wikidata, par exemple Q17070 pour La Réunion"></label>
+          <button class="bouton" type="submit">Enregistrer</button></form>
+      </div>
+      <nav class="onglets-liaisons" aria-label="Statut">{% for cle, nom in STATUTS.items() %}<a href="/admin?statut={{ cle }}#liaisons"{% if cle == statut %} aria-current="true"{% endif %}>{{ nom }} ({{ liaisons.comptes.get(cle, 0) }})</a>{% endfor %}</nav>
+      {% if liaisons.lignes %}<ul>{% for l in liaisons.lignes %}<li><span><a href="{{ l.weball_url or 'https://www.wikidata.org/wiki/' ~ l.qid }}" rel="noopener">{{ l.nom }}</a>{% if l.description %} · {{ l.description }}{% endif %}<br><small>{{ l.type_slug or 'type inconnu' }}{% if l.raison %} · {{ l.raison }}{% endif %} · citée par {% for c in (l.cite_par or [])[:3] %}{{ c.nom }} ({{ c.relation }}){{ ', ' if not loop.last }}{% endfor %}{{ '…' if l.citations > 3 }}</small></span>
+        {% if statut in ('a_valider', 'en_attente', 'erreur') %}<span class="actions-liaisons">{% if l.type_slug %}{{ action('creer', 'Créer', l.qid) }}{% endif %}{{ action('ecarter', 'Écarter', l.qid) }}</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p>Rien dans cette liste.</p>{% endif %}
+      {% else %}<p>INES ne répond pas pour le moment : la boucle garde ses réglages, ce panneau revient dès qu’INES est joignable.</p>{% endif %}
+    </section>
     <div class="panneaux">
       <section class="panneau">
         <h2>Fiches par Classe</h2>
@@ -39,6 +60,12 @@
         {% if a_classer %}<ul>{% for el in a_classer %}<li><a href="{{ url_fiche(el) }}">{{ el.titre }}</a><small>{{ el.type_slug }}</small></li>{% endfor %}</ul>
         <p><small>Fiches sans catégorie de l'arbre ACTIVE. Pour les ranger : <code>python -m tools.classer_fiches</code>, ou ajouter la catégorie qui manque dans INES.</small></p>
         {% else %}<p>Toutes les fiches sont rangées.</p>{% endif %}
+      </section>
+      <section class="panneau">
+        <h2>Complétude des fiches</h2>
+        <p>Moyenne : <strong>{{ completude.moyenne }} %</strong></p>
+        {% if completude.territoires %}<ul>{% for n, manque, el in completude.territoires %}<li><span><a href="{{ url_fiche(el) }}">{{ el.titre }}</a>{% if manque %}<br><small class="manque">Manque : {{ manque|join(', ') }}</small>{% endif %}</span><b>{{ n }} %</b></li>{% endfor %}</ul>{% endif %}
+        <details><summary>Fiches les moins complètes</summary><ul>{% for n, manque, el in completude.faibles %}<li><span><a href="{{ url_fiche(el) }}">{{ el.titre }}</a><br><small class="manque">Manque : {{ manque|join(', ') }}</small></span><b>{{ n }} %</b></li>{% endfor %}</ul></details>
       </section>
       <section class="panneau">
         <h2>Sources et veille</h2>
