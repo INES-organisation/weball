@@ -223,11 +223,11 @@ def test_arbre_active_et_types_multiples():
         db.commit()
     page = client.get("/classeur/autorite/categorie/etablissement-public").text
     assert "Musée du Louvre" in page and "Établissement public : autorités" in page
-    assert "Musée du Louvre" in client.get("/collection/office/categorie/culture-loisirs").text
-    r = client.get("/collection/office/musee-du-louvre", follow_redirects=False)
+    assert "Musée du Louvre" in client.get("/collection/edifice/categorie/culture-loisirs").text
+    r = client.get("/collection/edifice/musee-du-louvre", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/classeur/autorite/musee-du-louvre"
     fiche = client.get("/classeur/autorite/musee-du-louvre").text
-    assert "Aussi dans" in fiche and "/collection/office/categorie/culture-loisirs" in fiche
+    assert "Aussi dans" in fiche and "/collection/edifice/categorie/culture-loisirs" in fiche
     assert "noindex" in client.get("/classeur/entite/categorie/marin").text  # catégorie vide
     page = client.get("/classeur/autorite/categorie/institution-culturelle").text  # niveau 4
     assert "Musée du Louvre" in page
@@ -795,3 +795,24 @@ def test_portrait_et_culture_d_un_territoire():
     assert "19\u202f110 €" in page and "36,4 %" in page
     assert f'<a href="{garros}">Roland Garros</a>' in page and "Monuments protégés (1)" in page and "(les 1 plus connus sur 117)" in page
     assert page.count("Villa Folio") >= 2  # liste et carte
+
+
+def test_office_devient_edifice():
+    from sqlalchemy import insert, select
+
+    from tools.renommer_office import renommer
+    from weball.db import element_categorie, element_type
+    client, Session = _client()
+    with Session() as db:
+        ritz = Element(type_slug="office", slug="hotel-ritz-paris", titre="Hôtel Ritz Paris", donnees={})
+        ikea = Element(type_slug="enseigne", slug="ikea", titre="Ikea", donnees={})
+        db.add_all([ritz, ikea])
+        db.flush()
+        db.execute(insert(element_categorie).values(element_id=ritz.id, type_slug="office", categorie_slug="hebergement-restauration"))
+        db.execute(insert(element_type).values(element_id=ikea.id, type_slug="office"))
+        assert renommer(db) == 1 and renommer(db) == 0
+        assert not db.scalars(select(element_type.c.type_slug).where(element_type.c.element_id == ikea.id)).all()
+        db.commit()
+    assert "Hôtel Ritz Paris" in client.get("/collection/edifice/categorie/hebergement-restauration").text
+    assert client.get("/collection/edifice/hotel-ritz-paris").status_code == 200
+    assert client.get("/collection/office/hotel-ritz-paris", follow_redirects=False).status_code == 404  # sans redirection

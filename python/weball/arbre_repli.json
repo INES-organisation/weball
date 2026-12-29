@@ -3335,7 +3335,7 @@
    }
   ]
  },
- "office": {
+ "edifice": {
   "octave_id": "ft-ressource-etab",
   "categories": [
    {
@@ -3372,6 +3372,49 @@
     "description": "",
     "octave_id": "ft-ressource-etab-pub",
     "enfants": []
+   },
+   {
+    "slug": "monument-patrimoine",
+    "nom": "Monument et patrimoine",
+    "description": "",
+    "octave_id": "ft-ressource-etab",
+    "enfants": [
+     {
+      "slug": "edifice-religieux",
+      "nom": "Édifice religieux",
+      "description": "",
+      "octave_id": "ft-ressource-etab",
+      "enfants": []
+     },
+     {
+      "slug": "demeure-domaine",
+      "nom": "Demeure et domaine",
+      "description": "",
+      "octave_id": "ft-ressource-etab",
+      "enfants": []
+     },
+     {
+      "slug": "patrimoine-industriel",
+      "nom": "Patrimoine industriel",
+      "description": "",
+      "octave_id": "ft-ressource-etab",
+      "enfants": []
+     },
+     {
+      "slug": "ouvrage-fortification",
+      "nom": "Ouvrage d'art et fortification",
+      "description": "",
+      "octave_id": "ft-ressource-etab",
+      "enfants": []
+     },
+     {
+      "slug": "memorial-cimetiere",
+      "nom": "Mémorial et cimetière",
+      "description": "",
+      "octave_id": "ft-ressource-etab",
+      "enfants": []
+     }
+    ]
    }
   ]
  },
