@@ -42,9 +42,9 @@ CLASSEMENT = {
     ("autorite", "ap-hp-assistance-publique-hopitaux-de-paris"): [('autorite', 'etablissement-sante')],
     ("autorite", "cnrs"): [('autorite', 'organisme-recherche')],
     ("autorite", "cea"): [('autorite', 'organisme-recherche')],
-    ("autorite", "musee-du-louvre"): [('autorite', 'institution-culturelle'), ('office', 'culture-loisirs')],
-    ("autorite", "opera-national-de-paris"): [('autorite', 'institution-culturelle'), ('office', 'culture-loisirs')],
-    ("autorite", "comedie-francaise"): [('autorite', 'institution-culturelle'), ('office', 'culture-loisirs')],
+    ("autorite", "musee-du-louvre"): [('autorite', 'institution-culturelle'), ('edifice', 'culture-loisirs')],
+    ("autorite", "opera-national-de-paris"): [('autorite', 'institution-culturelle'), ('edifice', 'culture-loisirs')],
+    ("autorite", "comedie-francaise"): [('autorite', 'institution-culturelle'), ('edifice', 'culture-loisirs')],
     ("autorite", "ministere-de-l-interieur"): [('autorite', 'ministere-administration')],
     ("autorite", "prefecture-de-police-de-paris"): [('autorite', 'ministere-administration')],
     # Un item par Classe, ajoutés le 19/12/2026 pour repérer les trous de l'arbre

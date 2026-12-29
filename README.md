@@ -19,7 +19,7 @@ WeBall est une plateforme web modulaire complète permettant de gérer différen
 ### Autres Modules (28 modules)
 - Cadran, Journal, Écran
 - Autorité, Annuaire, Entité, Localité
-- Instrument, Office, Plateforme, Banque
+- Instrument, Édifice, Plateforme, Banque
 - Réseau, Publication, Archive, École
 - Media, Formation, Annonce, Catalogue
 - Marché, Boutique, Adhésion, Projet

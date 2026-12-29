@@ -43,9 +43,9 @@ GROUPES: tuple[Groupe, ...] = (
                _t("localite", "Localité", "Localités", "Lieux : espace, pays, territoires terrestres et marins, villes et espaces virtuels."),
            )),
     Groupe("collection", "Collection", "ressource", "#0c8599",
-           "Avec quoi : machines, établissements, infrastructures, banques et réseaux.", (
+           "Avec quoi : machines, édifices, infrastructures, banques et réseaux.", (
                _t("instrument", "Instrument", "Instruments", "Machines et outils : logiciels, véhicules, distributeurs, matériel et équipements."),
-               _t("office", "Office", "Offices", "Établissements : commerces, services publics, lieux de culture, d'hébergement ou de production."),
+               _t("edifice", "Édifice", "Édifices", "Bâtiments et lieux construits : monuments, commerces, services publics, lieux de culture, d'hébergement ou de production."),
                _t("plateforme", "Plateforme", "Plateformes", "Infrastructures : numérique, énergie, transport, eau, industrie."),
                _t("banque", "Banque", "Banques", "Banques institutionnelles et banques de données : images, vidéos, sons, icônes, polices, modèles."),
                _t("reseau", "Réseau", "Réseaux", "Sites web, blogs, vlogs, réseaux sociaux et plateformes communautaires."),
