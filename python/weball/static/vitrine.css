@@ -1,11 +1,13 @@
 /* Vitrine (accueil et pages de groupe) : outremer, encre, ciel et corail. Le reste du site garde weball.css. */
-.vitrine { --papier: #fff; --encre: #101a4d; --accent: #ff7a59; --bleu: #2038d0; --ciel: #b9d2ff; --marge: clamp(1.25rem, 6vw, 5.5rem); }
-.vitrine { --ligne: #ccd8fb; }
-.vitrine .entete { background: var(--bleu); color: #fff; border: 0; padding-inline: var(--marge); }
-.vitrine .menu-ouvrir { border-color: #7f95f2; } .vitrine .groupes-nav a::before { display: none; } .vitrine .groupes-nav a { border-color: transparent; } .vitrine .groupes-nav a:hover, .vitrine .groupes-nav a[aria-current] { border-color: #fff; }
+.vitrine { --papier: #fff; --encre: #101a4d; --accent: #ff7a59; --bleu: #2c4499; --ciel: #b9d2ff; --marge: clamp(1.25rem, 6vw, 5.5rem); }
+.vitrine { --ligne: #ccd8fb; --doux: #4a5380; }
+.vitrine .entete { background: var(--bleu); color: #fff; border: 0; }
+.vitrine:not(.avec-lateral) .entete { padding-inline: var(--marge); }
+.vitrine .groupes-nav a::before { display: none; } .vitrine .groupes-nav a { border-color: transparent; } .vitrine .groupes-nav a:hover, .vitrine .groupes-nav a[aria-current] { border-color: #fff; }
 .vitrine .entete .recherche input { color: var(--encre); }
 .recherche-cachee .entete .recherche { visibility: hidden; }
 .vitrine .lien-connexion { color: #fff; }
+.vitrine .lien-connexion:hover { color: #fff; text-decoration: underline; }
 .vitrine .bouton-inscription { background: none; border: 1.5px solid #fff; }
 .vitrine .menu-compte { color: var(--encre); }
 .vitrine main { max-width: none; padding: 0; }
@@ -22,11 +24,13 @@
 .vitrine main a:hover { text-decoration-thickness: 2px; }
 
 .vitrine main > .v-ouverture { background: var(--bleu); color: #fff; padding-block: clamp(1.25rem, 2vw, 2rem) clamp(2.5rem, 4vw, 3.75rem); }
-.courte h1 { max-width: 15ch; font-size: clamp(2.5rem, 5vw, 4.5rem) !important; }
+.courte > div { container-type: inline-size; }
+.courte h1 { font-size: clamp(2.5rem, 6cqw, 4.5rem) !important; }
+@container (min-width: 46rem) { .courte h1 { max-width: 64cqw !important; } }
 .courte .ariane, .courte .ariane a:hover { color: #fff; } .courte .ariane a { display: inline-block; padding-block: .6rem; } .courte .ariane span { padding-block: .6rem; }
 .courte .v-pile > p, .courte p { max-width: 48ch; }
 .vitrine main > .courte { position: relative; overflow: hidden; } .courte > div { position: relative; }
-.v-symbole { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: clamp(16rem, 28vw, 26rem); height: auto; } @media (max-width: 900px) { .v-symbole { display: none; } }
+.v-symbole { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(30cqw, 26rem); height: auto; } @container (max-width: 46rem) { .v-symbole { display: none; } }
 .v-lien { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .v-recherche { display: flex; gap: .5rem; width: 100%; max-width: 34rem; padding: 7px; background: #fff; border-radius: 999px; }
 .v-recherche:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -39,7 +43,7 @@
 .fil-cadre { position: relative; aspect-ratio: 1 / .82; }
 .fil-carre { position: absolute; inset: -10% 0 auto; aspect-ratio: 1; }
 .fil-carre svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fil-trait { fill: none; stroke: #9db4ff; stroke-width: .7; stroke-linejoin: round; stroke-dasharray: 100; animation: tracer 2.4s ease-out; }
+.fil-trait { fill: none; stroke: #a9b9ec; stroke-width: .7; stroke-linejoin: round; stroke-dasharray: 100; animation: tracer 2.4s ease-out; }
 @keyframes tracer { from { stroke-dashoffset: 100; } }
 .fil-point { fill: #fff; } .fil-bout { fill: var(--accent); } #fil-actif { stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; }
 .fil-nom { position: absolute; min-height: 44px; min-width: 44px; padding: 0 .5rem; border: 0; background: none; color: #fff; font: 600 clamp(.82rem, 1.25vw, 1.06rem)/1.2 var(--sans); white-space: nowrap; cursor: pointer; }
@@ -47,7 +51,7 @@
 .p0 { transform: translate(-50%, -105%); } .p6 { transform: translate(-50%, 5%); }
 .p1, .p2, .p3, .p4, .p5 { text-align: left; margin-left: 1.2%; transform: translateY(-50%); } .p1 { transform: translateY(-75%); } .p5 { transform: translateY(-25%); }
 .p7, .p8, .p9, .p10, .p11 { text-align: right; margin-left: -1.2%; transform: translate(-100%, -50%); } .p11 { transform: translate(-100%, -75%); } .p7 { transform: translate(-100%, -25%); }
-.fil-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: .75rem; padding-top: 1rem; border-top: 1px solid #7f95f2; }
+.fil-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: .75rem; padding-top: 1rem; border-top: 1px solid #8194cf; }
 .fil-pied p { flex: 1 1 15rem; margin: 0; min-height: 5.1rem; line-height: 1.6; }
 .fil-pied a { font-weight: 600; } .fil-pied a:not([hidden]) { display: block; width: fit-content; }
 .fil-pied button { min-height: 44px; padding: 0 1.25rem; border: 1.5px solid #fff; border-radius: 999px; background: none; color: #fff; font: 600 1rem var(--sans); cursor: pointer; }

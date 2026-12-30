@@ -24,11 +24,17 @@
 <link rel="stylesheet" href="{{ statique('weball.css') }}">
 {% block style %}{% endblock %}
 {% block jsonld %}{% endblock %}
+{% set lateral = request.url.path != "/" %}
+{% if lateral %}<script>
+// Colonne latérale : ouverte ou réduite aux icônes, selon le dernier choix. Avant l'affichage, pour éviter un saut.
+(() => { let c = null; try { c = localStorage.getItem('lateral'); } catch (e) {}
+  if (c ? c === 'reduite' : innerWidth < 1280) document.documentElement.classList.add('lateral-reduite'); })();
+</script>{% endif %}
 </head>
-<body class="{% block corps %}{% endblock %}">
+<body class="{% if lateral %}avec-lateral {% endif %}{% block corps %}{% endblock %}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
-  <button class="menu-ouvrir" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Ouvrir le menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 6h18M3 12h18M3 18h12"/></svg><span>Menu</span></button>
+  {% if lateral %}<button class="menu-ouvrir" type="button" aria-controls="lateral" aria-expanded="false" aria-label="Rubriques"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 6h18M3 12h18M3 18h12"/></svg></button>{% endif %}
   <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('logo.svg') }}{% endblock %}" alt="" width="34" height="34"><span>Weball</span></a>
   <nav class="groupes-nav" aria-label="Groupes">
     {% for g in GROUPES %}<a href="/{{ g.slug }}" style="--c: {{ g.couleur }}" {% if groupe is defined and groupe.slug == g.slug %}aria-current="true"{% endif %}>{{ g.nom }}</a>{% endfor %}
@@ -60,28 +66,32 @@
     {% endif %}
   </div>
 </header>
-<dialog class="menu" id="menu" aria-label="Menu">
-  <div class="menu-tete"><a class="logo" href="/"><img src="{{ statique('logo.svg') }}" alt="" width="34" height="34"><span>Weball</span></a>
-    <button class="menu-fermer" type="button" aria-label="Fermer le menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-  <form class="recherche" action="/recherche" method="get" role="search"><input type="search" name="q" placeholder="Un nom, un lieu, une idée…" aria-label="Rechercher dans Weball, menu"></form>
-  <nav aria-label="Toutes les rubriques">
+{% if lateral %}<div class="lateral" id="lateral">
+  <form class="recherche" action="/recherche" method="get" role="search"><input type="search" name="q" placeholder="Un nom, un lieu, une idée…" aria-label="Rechercher dans Weball, rubriques"></form>
+  <nav aria-label="Rubriques">
     {% set menu_url = request.url.path %}
-    {% for g in GROUPES %}<details name="menu-groupe" style="--c: {{ g.couleur }}"{% if menu_url == "/" ~ g.slug or menu_url.startswith("/" ~ g.slug ~ "/") %} open{% endif %}>
-      <summary>{{ g.nom }}</summary>
-      <ul>{% for t in g.types %}{% set menu_lien = "/" ~ g.slug ~ "/" ~ t.slug %}<li><a href="{{ menu_lien }}"{% if menu_url == menu_lien or menu_url.startswith(menu_lien ~ "/") %} aria-current="true"{% endif %}>{{ t.nom_pluriel }}</a></li>{% endfor %}
-        <li><a class="menu-tout" href="/{{ g.slug }}">Tout le groupe {{ g.nom }}</a></li></ul>
-    </details>{% endfor %}
+    {% for g in GROUPES %}<div style="--c: {{ g.couleur }}"><p>{{ g.nom }}</p>
+      <ul>{% for t in g.types %}{% set menu_lien = "/" ~ g.slug ~ "/" ~ t.slug %}<li><a href="{{ menu_lien }}" title="{{ t.nom_pluriel }}"{% if menu_url == menu_lien or menu_url.startswith(menu_lien ~ "/") %} aria-current="true"{% endif %}><svg aria-hidden="true" width="20" height="20"><use href="{{ statique('icones.svg') }}#{{ t.slug }}"/></svg><span>{{ t.nom_pluriel }}</span></a></li>{% endfor %}</ul></div>
+    {% endfor %}
   </nav>
-  <div class="menu-bas"><a href="/proposer" rel="nofollow">Proposer une fiche</a>
-    {% if m %}<a href="/espace">Mon espace</a>{% else %}<a href="/connexion?suite={{ request.url.path|urlencode }}" rel="nofollow">Connexion</a><a href="/inscription" rel="nofollow">Inscription</a>{% endif %}</div>
-</dialog>
+</div>
+<div class="lateral-voile"></div>{% endif %}
 <script>
-// Menu latéral : s'ouvre à gauche, se ferme avec Échap, la croix ou un clic à côté.
-(() => { const d = document.getElementById('menu'), o = document.querySelector('.menu-ouvrir');
-  o.addEventListener('click', () => d.showModal());
-  d.querySelector('.menu-fermer').addEventListener('click', () => d.close());
-  d.addEventListener('click', e => { if (e.target === d) d.close(); }); })();
-// Menu du compte : se ferme au clic ailleurs ou avec Échap.
+{% if lateral %}// Colonne latérale : sur ordinateur, le bouton l'ouvre ou la réduit aux icônes ; sur petit écran, elle passe par-dessus la page.
+(() => { const h = document.documentElement, b = document.querySelector('.menu-ouvrir'), l = document.getElementById('lateral'), large = matchMedia('(min-width: 1100px)');
+  const etat = () => { const o = large.matches ? !h.classList.contains('lateral-reduite') : h.classList.contains('lateral-ouverte');
+    b.setAttribute('aria-expanded', o); for (const e of document.querySelectorAll('main, footer')) e.inert = !large.matches && o; };
+  const fermer = () => { if (!h.classList.contains('lateral-ouverte')) return; h.classList.remove('lateral-ouverte'); etat(); b.focus(); };
+  const montrer = () => { const a = l.querySelector('[aria-current]'); if (a) l.scrollTop = a.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - l.clientHeight / 2; };
+  b.addEventListener('click', () => {
+    if (large.matches) { const r = h.classList.toggle('lateral-reduite'); try { localStorage.setItem('lateral', r ? 'reduite' : 'ouverte'); } catch (e) {} }
+    else h.classList.toggle('lateral-ouverte');
+    etat(); });
+  document.querySelector('.lateral-voile').addEventListener('click', fermer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+  large.addEventListener('change', () => { h.classList.remove('lateral-ouverte'); etat(); });
+  addEventListener('DOMContentLoaded', () => { etat(); montrer(); }); })();
+{% endif %}// Menu du compte : se ferme au clic ailleurs ou avec Échap.
 (() => { const d = document.querySelector('.menu-compte'); if (!d) return;
   document.addEventListener('click', e => { if (!d.contains(e.target)) d.open = false; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') d.open = false; }); })();
@@ -94,12 +104,8 @@
   <div class="pied-marque">
     <div><a class="logo" href="/"><img src="{{ statique('logo-clair.svg') }}" alt="" width="34" height="34"><span>Weball</span></a>
       <p>L’annuaire qui range tout ce qui existe et relie chaque chose aux autres.</p></div>
-    <nav aria-label="Participer"><h2>Participer</h2><ul>
-      <li><a href="/proposer" rel="nofollow">Proposer une fiche</a></li>
-      {% if membre_de(request) %}<li><a href="/espace">Mon espace</a></li><li><a href="/mes-propositions">Mes propositions</a></li>{% else %}<li><a href="/inscription" rel="nofollow">Créer un compte</a></li><li><a href="/connexion" rel="nofollow">Se connecter</a></li>{% endif %}
-    </ul></nav>
-    <nav aria-label="Weball"><h2>Weball</h2><ul>
-      <li><a href="/#histoire">Suivre le fil</a></li><li><a href="/recherche">Rechercher</a></li><li><a href="https://weballone.com" rel="noopener">WebAllOne</a></li>
+    <nav aria-label="Weball"><ul>
+      <li><a href="/#histoire">Suivre le fil</a></li><li><a href="/recherche">Rechercher</a></li><li><a href="/proposer" rel="nofollow">Proposer une fiche</a></li><li><a href="https://weballone.com" rel="noopener">WebAllOne</a></li>
     </ul></nav>
   </div>
   <nav class="pied-matrice" aria-label="Rubriques">
