@@ -1,4 +1,8 @@
 {% macro chercher(id, exemple) %}<form class="v-recherche" action="/recherche" method="get" role="search">
   <input id="{{ id }}" type="search" name="q" required placeholder="{{ exemple }}" aria-label="Rechercher dans Weball"><button type="submit">Chercher</button>
 </form>{% endmacro %}
-{% macro fin() %}<section class="v-fin"><div class="v-large"><h2>Par quel nom commencez-vous ?</h2>{{ chercher("q-fin", "La Réunion, Unesco…") }}</div></section>{% endmacro %}
+{% macro fin() %}<script>
+// La recherche de l'en-tête apparaît quand celle de l'ouverture a quitté l'écran.
+(() => { const f = document.querySelector('.v-ouverture .v-recherche'); if (!f || !window.IntersectionObserver) return;
+  new IntersectionObserver(([e]) => document.body.classList.toggle('recherche-cachee', e.isIntersecting)).observe(f); })();
+</script><section class="v-fin"><div class="v-large"><h2>Par quel nom commencez-vous ?</h2>{{ chercher("q-fin", "La Réunion, Unesco…") }}</div></section>{% endmacro %}

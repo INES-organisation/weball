@@ -28,12 +28,14 @@
       <button type="button" id="fil-suivant">Lien suivant</button></div>
   </div>
 </div></section>
-<section class="v-recit" id="histoire"><div class="v-large">
-  <div class="v-deux">{{ figure(0) }}<div class="v-pile"><h2>Vous cherchez une île.</h2><p>{{ lien("reunion", "La Réunion") }}. Vous vouliez savoir où elle se trouve et ce qu’on y voit. La réponse est là, en haut de la fiche.</p></div></div>
-  <div class="v-deux">{{ figure(2) }}<div class="v-pile"><h2>Vous tombez sur un aviateur.</h2><p>{{ lien("garros", "Roland Garros") }} est né à {{ lien("saint-denis", "Saint-Denis") }}. Avant d’être un stade, c’était un pilote : le premier à traverser la Méditerranée sans escale.</p></div></div>
-  <div class="v-deux">{{ figure(7) }}<div class="v-pile"><h2>Il vous mène au Petit Prince.</h2><p>De l’{{ lien("aviation", "aviation") }} à l’{{ lien("aeropostale", "Aéropostale") }}, puis à {{ lien("saint-exupery", "Saint-Exupéry") }} et à {{ lien("petit-prince", "son livre") }}. Vous n’avez rien cherché de plus, vous avez suivi les liens.</p></div></div>
-  <div class="v-deux">{{ figure(12) }}<div class="v-pile"><h2>Et le fil revient à l’île.</h2><p>Le livre paraît à {{ lien("new-york", "New York") }}, où siège l’{{ lien("onu", "ONU") }}, dont l’{{ lien("unesco", "Unesco") }} fait partie. L’Unesco a inscrit le {{ lien("piton", "Piton des Neiges") }} et les cirques de La Réunion au patrimoine mondial. Douze noms, une seule ligne.</p></div></div>
-</div></section>
+<section class="v-recit" id="histoire"><div class="v-large"><h2>Douze noms, une seule ligne.</h2><ol class="v-etapes">
+  <li>{{ figure(1) }}<h3>Vous cherchez une île.</h3><p>{{ lien("reunion", "La Réunion") }}. En haut de la fiche, l’essentiel. Un peu plus bas, son chef-lieu, {{ lien("saint-denis", "Saint-Denis") }}.</p></li>
+  <li>{{ figure(3) }}<h3>Vous tombez sur un aviateur.</h3><p>{{ lien("garros", "Roland Garros") }} y est né. Avant d’être un stade, c’était un pilote : il traverse la Méditerranée sans escale sur un {{ lien("morane", "Morane-Saulnier") }}.</p></li>
+  <li>{{ figure(5) }}<h3>Vous prenez l’avion.</h3><p>De là, toute l’{{ lien("aviation", "aviation") }} s’ouvre à vous, jusqu’à l’{{ lien("aeropostale", "Aéropostale") }} et ses pilotes, qui portent le courrier.</p></li>
+  <li>{{ figure(7) }}<h3>Un pilote écrit un livre.</h3><p>{{ lien("saint-exupery", "Saint-Exupéry") }} vole pour l’Aéropostale. Il écrit {{ lien("petit-prince", "Le Petit Prince") }}.</p></li>
+  <li>{{ figure(9) }}<h3>Le livre paraît à New York.</h3><p>Nous sommes en 1943. Quelques années plus tard, {{ lien("new-york", "New York") }} accueille le siège de l’{{ lien("onu", "ONU") }}.</p></li>
+  <li>{{ figure(12) }}<h3>Et le fil revient à l’île.</h3><p>L’{{ lien("unesco", "Unesco") }}, institution de l’ONU, a inscrit les cirques de La Réunion et le {{ lien("piton", "Piton des Neiges") }} au patrimoine mondial.</p></li>
+</ol></div></section>
 <section class="v-ciel"><div class="v-large v-deux">
   <div class="v-pile"><h2>Vérifiez à la source.</h2><p>Les faits trouvés par Weball renvoient à leur source. Vous pouvez l’ouvrir, la lire et vous faire votre avis.</p></div>
   {% set insee = "https://www.insee.fr/fr/metadonnees/geographie/departement/974-la-reunion" %}{% set unesco = "https://whc.unesco.org/fr/decisions/3983" %}

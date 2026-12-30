@@ -1,24 +1,28 @@
 /* Vitrine (accueil et pages de groupe) : outremer, encre, ciel et corail. Le reste du site garde weball.css. */
 .vitrine { --papier: #fff; --encre: #101a4d; --accent: #ff7a59; --bleu: #2038d0; --ciel: #b9d2ff; --marge: clamp(1.25rem, 6vw, 5.5rem); }
-.vitrine .entete { position: static; background: var(--bleu); color: #fff; border: 0; padding: 1.25rem var(--marge); }
+.vitrine { --ligne: #ccd8fb; }
+.vitrine .entete { background: var(--bleu); color: #fff; border: 0; padding-inline: var(--marge); }
+.vitrine .menu-ouvrir { border-color: #7f95f2; } .vitrine .groupes-nav a::before { display: none; } .vitrine .groupes-nav a { border-color: transparent; } .vitrine .groupes-nav a:hover, .vitrine .groupes-nav a[aria-current] { border-color: #fff; }
+.vitrine .entete .recherche input { color: var(--encre); }
+.recherche-cachee .entete .recherche { visibility: hidden; }
 .vitrine .lien-connexion { color: #fff; }
 .vitrine .bouton-inscription { background: none; border: 1.5px solid #fff; }
 .vitrine .menu-compte { color: var(--encre); }
 .vitrine main { max-width: none; padding: 0; }
-.vitrine main > section { padding: clamp(4.5rem, 9vw, 8.5rem) var(--marge); }
+.vitrine main > section { padding: clamp(3.25rem, 5.5vw, 5.25rem) var(--marge); }
 .v-large { max-width: 80rem; margin: 0 auto; }
-.v-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 3rem clamp(2rem, 5vw, 5rem); align-items: center; }
+.v-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.25rem clamp(2rem, 5vw, 5rem); align-items: center; }
 .v-deux.haut { align-items: start; }
 .v-deux > *, .v-pile > * { min-width: 0; }
 .v-pile { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
 .vitrine main h1, .vitrine main h2 { margin: 0; letter-spacing: -.02em; line-height: 1.04; text-wrap: balance; }
-.vitrine main h1 { font-size: clamp(3rem, 6vw, 5.75rem); letter-spacing: -.03em; line-height: 1; }
-.vitrine main h2 { font-size: clamp(2.25rem, 4.6vw, 4.1rem); }
+.vitrine main h1 { font-size: clamp(2.8rem, 5.2vw, 4.75rem); letter-spacing: -.03em; line-height: 1; }
+.vitrine main h2 { font-size: clamp(2rem, 3.6vw, 3.2rem); }
 .v-pile > p { margin: 0; max-width: 38ch; font-size: clamp(1.12rem, 1.5vw, 1.3rem); line-height: 1.55; }
 .vitrine main a:hover { text-decoration-thickness: 2px; }
 
-.vitrine main > .v-ouverture { background: var(--bleu); color: #fff; padding-block: clamp(1.5rem, 3vw, 3rem) clamp(3.5rem, 6vw, 5.5rem); }
-.courte h1 { max-width: 15ch; font-size: clamp(2.6rem, 6vw, 5.5rem) !important; }
+.vitrine main > .v-ouverture { background: var(--bleu); color: #fff; padding-block: clamp(1.25rem, 2vw, 2rem) clamp(2.5rem, 4vw, 3.75rem); }
+.courte h1 { max-width: 15ch; font-size: clamp(2.5rem, 5vw, 4.5rem) !important; }
 .courte .ariane, .courte .ariane a:hover { color: #fff; } .courte .ariane a { display: inline-block; padding-block: .6rem; } .courte .ariane span { padding-block: .6rem; }
 .courte .v-pile > p, .courte p { max-width: 48ch; }
 .vitrine main > .courte { position: relative; overflow: hidden; } .courte > div { position: relative; }
@@ -49,24 +53,24 @@
 .fil-pied button { min-height: 44px; padding: 0 1.25rem; border: 1.5px solid #fff; border-radius: 999px; background: none; color: #fff; font: 600 1rem var(--sans); cursor: pointer; }
 .fil-pied button:hover { background: #fff; color: var(--bleu); }
 
-.v-recit .v-large { display: grid; gap: clamp(5.5rem, 9vw, 8.5rem); }
-.v-recit svg { width: min(100%, 26rem); justify-self: center; }
+.v-etapes { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2.75rem clamp(2rem, 4vw, 4rem); }
+.v-etapes svg { display: block; width: 8.5rem; margin: 0 0 1rem -.6rem; } .v-etapes h3 { margin: 0 0 .5rem; font-size: 1.5rem; } .v-etapes p { margin: 0; max-width: 40ch; }
 .v-recit p { color: #3d4672; }
 .v-recit .fond, .v-recit polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .v-recit .fond { stroke: #ccd8fb; } .v-recit polyline { stroke: var(--bleu); stroke-width: 2.4; } .v-recit circle { fill: var(--bleu); } .v-recit .ici { fill: var(--accent); }
-.v-ciel { background: var(--ciel); } .v-corail { background: var(--accent); } .v-corail .v-deux { align-items: end; } .v-fin { background: var(--encre); color: #fff; } .v-fin h2 { margin-bottom: 2rem !important; }
+.v-ciel { background: var(--ciel); } .v-corail { background: var(--accent); } .v-corail .v-deux { align-items: end; } .v-fin { background: var(--encre); color: #fff; } .v-fin h2 { margin-bottom: 1.5rem !important; }
 .v-corail :focus-visible, .v-ciel :focus-visible { outline-color: var(--encre); }
 .v-bouton { display: inline-flex; align-items: center; min-height: 54px; padding: 0 1.6rem; border-radius: 999px; background: #fff; font-weight: 600; text-decoration: none; }
-.v-fiche { background: #fff; border-radius: 20px; padding: clamp(1.5rem, 3vw, 2.75rem); }
+.v-fiche { background: #fff; border-radius: 20px; padding: clamp(1.25rem, 2.4vw, 2rem); }
 .v-fiche > p { margin: 0 0 .4rem; font-size: .94rem; color: #4a5380; } .v-fiche h3 { margin: 0 0 1.25rem; font-size: clamp(2rem, 3vw, 2.75rem); } .v-fiche h3 a { text-decoration: none; }
-.v-fiche dl { margin: 0; } .v-fiche dl div { display: flex; flex-wrap: wrap; gap: .1rem 1rem; align-items: baseline; padding: .8rem 0; border-top: 1px solid #ccd8fb; }
+.v-fiche dl { margin: 0; } .v-fiche dl div { display: flex; flex-wrap: wrap; gap: .1rem 1rem; align-items: baseline; padding: .6rem 0; border-top: 1px solid #ccd8fb; }
 .v-fiche dt { flex: 1 1 8rem; font-size: .94rem; color: #4a5380; } .v-fiche dd { margin: 0; flex: 3 1 12.5rem; font-weight: 600; } .v-fiche .source { flex: 0 0 3.75rem; font-size: .94rem; } .source a { color: var(--bleu); }
-.v-rangs { margin-top: 3rem; border-bottom: 1.5px solid; }
-.v-rangs > * { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: .4rem 2rem; align-items: baseline; padding: 1.6rem 0; border-top: 1.5px solid; text-decoration: none; }
-.v-rangs strong { font: 800 clamp(1.75rem, 3vw, 2.6rem)/1.1 var(--serif); } .v-rangs b { font-weight: 600; } .v-rangs > a:hover strong { color: var(--bleu); } .v-rangs > div > a { text-decoration: none; } .v-rangs > div > a:hover strong { color: var(--bleu); }
+.v-rangs { margin-top: 2rem; border-bottom: 1.5px solid; }
+.v-rangs > * { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: .4rem 2rem; align-items: baseline; padding: 1.1rem 0; border-top: 1.5px solid; text-decoration: none; }
+.v-rangs strong { font: 800 clamp(1.5rem, 2.4vw, 2.1rem)/1.1 var(--serif); } .v-rangs b { font-weight: 600; } .v-rangs > a:hover strong { color: var(--bleu); } .v-rangs > div > a { text-decoration: none; } .v-rangs > div > a:hover strong { color: var(--bleu); }
 .v-exemples { display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
 .v-questions { display: grid; gap: 2rem; } .v-questions h3 { font: 600 1.3rem/1.3 var(--sans); margin: 0 0 .5rem; } .v-questions p { margin: 0; max-width: 56ch; }
-.vitrine .pied { border-top-color: #ffffff2e; color: #d5defc; } .vitrine .pied h2 { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .fil-trait { animation: none; } }
-.vitrine .pied { padding-inline: var(--marge); } .vitrine .pied-matrice, .vitrine .pied > p { max-width: 80rem; }
-@media (max-width: 480px) { .vitrine .entete { flex-wrap: nowrap; gap: .5rem; } .vitrine .compte { gap: .2rem; } .vitrine .logo { font-size: 1.25rem; } }
+.vitrine .pied { padding-inline: var(--marge); } .vitrine .pied-large { max-width: 80rem; }
+.vitrine [id] { scroll-margin-top: var(--entete, 4.4rem); }
+@media (max-width: 480px) { .fil-nom { font-size: .76rem; padding: 0 .35rem; } }
