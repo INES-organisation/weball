@@ -843,3 +843,7 @@ def test_vitrine_accueil_et_groupes():
     assert client.get("/static/decagramme.svg", follow_redirects=False).headers["location"] == "/static/dodecagramme.svg"
     import re
     assert len(re.search(r'points="([^"]+)"', client.get("/static/dodecagramme.svg").text)[1].split()) == 12
+    # Le petit logo (W et balle) dans l'en-tête, le symbole en pied de page
+    for url, logo in (("/", "logo-clair.svg"), ("/classeur/localite", "logo.svg")):
+        page = client.get(url).text
+        assert f'/static/{logo}' in page.split("</header>")[0] and "/static/dodecagramme-clair.svg" in page.split("<footer")[1]
