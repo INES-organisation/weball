@@ -28,13 +28,14 @@
 <body class="{% block corps %}{% endblock %}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
+  <button class="menu-ouvrir" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Ouvrir le menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M3 6h18M3 12h18M3 18h12"/></svg><span>Menu</span></button>
   <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('logo.svg') }}{% endblock %}" alt="" width="34" height="34"><span>Weball</span></a>
-  {% block outils %}<form class="recherche" action="/recherche" method="get" role="search">
-    <input type="search" name="q" value="{{ q|default('') }}" placeholder="Une personne, une institution, un lieu…" aria-label="Rechercher dans Weball">
-  </form>
   <nav class="groupes-nav" aria-label="Groupes">
     {% for g in GROUPES %}<a href="/{{ g.slug }}" style="--c: {{ g.couleur }}" {% if groupe is defined and groupe.slug == g.slug %}aria-current="true"{% endif %}>{{ g.nom }}</a>{% endfor %}
-  </nav>{% endblock %}
+  </nav>
+  <form class="recherche" action="/recherche" method="get" role="search">
+    <input type="search" name="q" value="{{ q|default('') }}" placeholder="Un nom, un lieu, une idée…" aria-label="Rechercher dans Weball">
+  </form>
   {% set m = membre_de(request) %}
   <div class="compte">
     {% if m %}
@@ -59,7 +60,27 @@
     {% endif %}
   </div>
 </header>
+<dialog class="menu" id="menu" aria-label="Menu">
+  <div class="menu-tete"><a class="logo" href="/"><img src="{{ statique('logo.svg') }}" alt="" width="34" height="34"><span>Weball</span></a>
+    <button class="menu-fermer" type="button" aria-label="Fermer le menu"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <form class="recherche" action="/recherche" method="get" role="search"><input type="search" name="q" placeholder="Un nom, un lieu, une idée…" aria-label="Rechercher dans Weball, menu"></form>
+  <nav aria-label="Toutes les rubriques">
+    {% set menu_url = request.url.path %}
+    {% for g in GROUPES %}<details name="menu-groupe" style="--c: {{ g.couleur }}"{% if menu_url == "/" ~ g.slug or menu_url.startswith("/" ~ g.slug ~ "/") %} open{% endif %}>
+      <summary>{{ g.nom }}</summary>
+      <ul>{% for t in g.types %}{% set menu_lien = "/" ~ g.slug ~ "/" ~ t.slug %}<li><a href="{{ menu_lien }}"{% if menu_url == menu_lien or menu_url.startswith(menu_lien ~ "/") %} aria-current="true"{% endif %}>{{ t.nom_pluriel }}</a></li>{% endfor %}
+        <li><a class="menu-tout" href="/{{ g.slug }}">Tout le groupe {{ g.nom }}</a></li></ul>
+    </details>{% endfor %}
+  </nav>
+  <div class="menu-bas"><a href="/proposer" rel="nofollow">Proposer une fiche</a>
+    {% if m %}<a href="/espace">Mon espace</a>{% else %}<a href="/connexion?suite={{ request.url.path|urlencode }}" rel="nofollow">Connexion</a><a href="/inscription" rel="nofollow">Inscription</a>{% endif %}</div>
+</dialog>
 <script>
+// Menu latéral : s'ouvre à gauche, se ferme avec Échap, la croix ou un clic à côté.
+(() => { const d = document.getElementById('menu'), o = document.querySelector('.menu-ouvrir');
+  o.addEventListener('click', () => d.showModal());
+  d.querySelector('.menu-fermer').addEventListener('click', () => d.close());
+  d.addEventListener('click', e => { if (e.target === d) d.close(); }); })();
 // Menu du compte : se ferme au clic ailleurs ou avec Échap.
 (() => { const d = document.querySelector('.menu-compte'); if (!d) return;
   document.addEventListener('click', e => { if (!d.contains(e.target)) d.open = false; });
@@ -69,17 +90,27 @@
   maj(); addEventListener('resize', maj); })();
 </script>
 <main id="contenu">{% block contenu %}{% endblock %}</main>
-<footer class="pied">
-  <div class="pied-matrice">
+<footer class="pied"><div class="pied-large">
+  <div class="pied-marque">
+    <div><a class="logo" href="/"><img src="{{ statique('logo-clair.svg') }}" alt="" width="34" height="34"><span>Weball</span></a>
+      <p>L’annuaire qui range tout ce qui existe et relie chaque chose aux autres.</p></div>
+    <nav aria-label="Participer"><h2>Participer</h2><ul>
+      <li><a href="/proposer" rel="nofollow">Proposer une fiche</a></li>
+      {% if membre_de(request) %}<li><a href="/espace">Mon espace</a></li><li><a href="/mes-propositions">Mes propositions</a></li>{% else %}<li><a href="/inscription" rel="nofollow">Créer un compte</a></li><li><a href="/connexion" rel="nofollow">Se connecter</a></li>{% endif %}
+    </ul></nav>
+    <nav aria-label="Weball"><h2>Weball</h2><ul>
+      <li><a href="/#histoire">Suivre le fil</a></li><li><a href="/recherche">Rechercher</a></li><li><a href="https://weballone.com" rel="noopener">WebAllOne</a></li>
+    </ul></nav>
+  </div>
+  <nav class="pied-matrice" aria-label="Rubriques">
     {% for g in GROUPES %}
     <section style="--c: {{ g.couleur }}">
       <h2><a href="/{{ g.slug }}">{{ g.nom }}</a></h2>
       <ul>{% for t in g.types %}<li><a href="/{{ g.slug }}/{{ t.slug }}">{{ t.nom_pluriel }}</a></li>{% endfor %}</ul>
     </section>
     {% endfor %}
-  </div>
-  <p class="pied-contribuer"><a href="/proposer" rel="nofollow">Proposer une fiche</a>{% if membre_de(request) %}<a href="/espace">Mon espace</a>{% endif %}</p>
-  <p><img src="{{ statique('dodecagramme-clair.svg') }}" alt="" width="44" height="44"> Weball, unité de connaissance de l'écosystème WebAllOne. <em>La qualité est essentielle.</em></p>
-</footer>
+  </nav>
+  <p class="pied-fin"><img src="{{ statique('dodecagramme-clair.svg') }}" alt="" width="32" height="32"><span>Weball, unité de connaissance de l’écosystème WebAllOne.</span><em>La qualité est essentielle.</em></p>
+</div></footer>
 </body>
 </html>
