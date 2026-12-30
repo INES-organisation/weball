@@ -816,3 +816,26 @@ def test_office_devient_edifice():
     assert "Hôtel Ritz Paris" in client.get("/collection/edifice/categorie/hebergement-restauration").text
     assert client.get("/collection/edifice/hotel-ritz-paris").status_code == 200
     assert client.get("/collection/office/hotel-ritz-paris", follow_redirects=False).status_code == 404  # sans redirection
+
+
+def test_vitrine_accueil_et_groupes():
+    """Le fil de l'accueil ne lie que des fiches existantes, et pas le Saint-Denis de métropole."""
+    client, Session = _client()
+    page = client.get("/").text
+    assert "Je veux comprendre." in page and page.count('class="fil-nom') == 10
+    assert '"/classeur/localite/' not in page
+    with Session() as db:
+        db.add(Element(type_slug="localite", slug="la-reunion", titre="La Réunion", donnees={}))
+        db.add(Element(type_slug="localite", slug="saint-denis", titre="Saint-Denis", donnees={}))
+        db.commit()
+    page = client.get("/").text
+    assert 'href="/classeur/localite/la-reunion"' in page and "/classeur/localite/saint-denis" not in page
+    with Session() as db:
+        db.add(Element(type_slug="localite", slug="saint-denis-2", titre="Saint-Denis",
+                       donnees={"relations": [{"nom": "La Réunion", "qid": "Q17070"}]}))
+        db.commit()
+    assert 'href="/classeur/localite/saint-denis-2"' in client.get("/").text
+    for g in main.GROUPES:
+        page = client.get(f"/{g.slug}").text
+        assert "FAQPage" in page and all(f'href="/{g.slug}/{t.slug}"' in page for t in g.types)
+    assert 'class="recherche"' in client.get("/classeur/localite").text  # le reste du site garde son en-tête

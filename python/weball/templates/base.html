@@ -8,7 +8,7 @@
 <link rel="canonical" href="{{ canonique(request) }}">
 {% block robots %}{% endblock %}
 {% block liens_tete %}{% endblock %}
-<meta name="theme-color" content="#f6f2ea">
+<meta name="theme-color" content="{% block couleur %}#f6f2ea{% endblock %}">
 <meta property="og:site_name" content="Weball">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="{% block og_type %}website{% endblock %}">
@@ -22,18 +22,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="{{ statique('weball.css') }}">
+{% block style %}{% endblock %}
 {% block jsonld %}{% endblock %}
 </head>
-<body>
+<body class="{% block corps %}{% endblock %}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
-  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{{ statique('decagramme.svg') }}" alt="" width="34" height="34"><span>Weball</span></a>
-  <form class="recherche" action="/recherche" method="get" role="search">
+  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('decagramme.svg') }}{% endblock %}" alt="" width="34" height="34"><span>Weball</span></a>
+  {% block outils %}<form class="recherche" action="/recherche" method="get" role="search">
     <input type="search" name="q" value="{{ q|default('') }}" placeholder="Une personne, une institution, un lieu…" aria-label="Rechercher dans Weball">
   </form>
   <nav class="groupes-nav" aria-label="Groupes">
     {% for g in GROUPES %}<a href="/{{ g.slug }}" style="--c: {{ g.couleur }}" {% if groupe is defined and groupe.slug == g.slug %}aria-current="true"{% endif %}>{{ g.nom }}</a>{% endfor %}
-  </nav>
+  </nav>{% endblock %}
   {% set m = membre_de(request) %}
   <div class="compte">
     {% if m %}
