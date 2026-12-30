@@ -20,7 +20,7 @@ from slugify import slugify
 from sqlalchemy import String, delete, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import arbre, completude, ines, membres, veille
+from . import arbre, completude, ines, membres, veille, vitrine
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
 from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
@@ -165,10 +165,8 @@ templates.env.filters["tojson_ld"] = lambda d: json.dumps(d, ensure_ascii=False)
 
 @app.get("/")
 def accueil(request: Request, db: Session = Depends(get_db)):
-    recents = db.scalars(select(Element).where(Element.type_slug.in_(TYPES_PAR_SLUG))
-                         .order_by(Element.cree_le.desc(), Element.id.desc()).limit(8)).all()
-    return templates.TemplateResponse(request, "accueil.html",
-                                      {"comptes": _comptes(db), "recents": recents})
+    return templates.TemplateResponse(request, "accueil.html", {
+        "fil": vitrine.fil(db, url_fiche), "etapes": vitrine.ETAPES})
 
 
 @app.get("/recherche")
@@ -904,7 +902,11 @@ def groupe_ou_ancien_type(request: Request, slug: str, db: Session = Depends(get
     groupe = GROUPES_PAR_SLUG.get(slug)
     if not groupe:
         raise HTTPException(404)
-    return templates.TemplateResponse(request, "groupe.html", {"groupe": groupe, "comptes": _comptes(db)})
+    return templates.TemplateResponse(request, "groupe.html", {
+        "groupe": groupe, "comptes": _comptes(db), "promesse": vitrine.PROMESSES[groupe.slug],
+        "questions": vitrine.questions(groupe), "exemples": {t.slug: db.scalars(
+            select(Element).where(Element.type_slug == t.slug).order_by(Element.cree_le.desc(), Element.id.desc()).limit(3)
+        ).all() for t in groupe.types}})
 
 
 @app.get("/{groupe_slug}/{type_slug}")

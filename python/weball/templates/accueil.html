@@ -1,39 +1,64 @@
-{% extends "base.html" %}
+{% extends "_vitrine.html" %}
+{% from "_vitrine_macros.html" import chercher, fin %}
 {% block jsonld %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Weball", "url": SITE_URL ~ "/", "potentialAction": {"@type": "SearchAction", "target": SITE_URL ~ "/recherche?q={q}", "query-input": "required name=q"}, "publisher": {"@type": "Organization", "name": "WebAllOne", "url": "https://weballone.com", "logo": SITE_URL ~ "/static/decagramme.svg"}}|tojson_ld|safe }}</script>{% endblock %}
+{% macro lien(cle, texte) %}{% set p = fil|selectattr("cle", "equalto", cle)|first %}{% if p.url %}<a href="{{ p.url }}">{{ texte }}</a>{% else %}{{ texte }}{% endif %}{% endmacro %}
+{% macro trace(points) %}{% for x, y in points %}{{ x }},{{ y }} {% endfor %}{% endmacro %}
+{% macro figure(n) %}{% set boucle = etapes + etapes[:1] %}<svg aria-hidden="true" viewBox="0 0 100 100"><polygon class="fond" points="{{ trace(etapes) }}"/><polyline points="{{ trace(boucle[:n + 1]) }}"/>{% for x, y in etapes[:n + 1] %}<circle cx="{{ x }}" cy="{{ y }}" r="2.6"/>{% endfor %}<circle class="ici" cx="{{ boucle[n][0] }}" cy="{{ boucle[n][1] }}" r="4.6"/></svg>{% endmacro %}
 {% block contenu %}
-<section class="hero">
-  <img class="hero-symbole" src="{{ statique('decagramme.svg') }}" alt="" width="120" height="120">
-  <p class="surtitre">L'annuaire de l'écosystème WebAllOne</p>
-  <h1>Tout le Web, <em>répertorié</em>.</h1>
-  <p class="chapo">Personnes, institutions, outils, savoirs, offres et projets : tout ce qui existe, classé dans une seule matrice de 5 groupes et 25 types.</p>
-  <form class="hero-recherche" action="/recherche" method="get" role="search">
-    <input type="search" name="q" placeholder="Rechercher Marie Curie, l'UNESCO, Paris…" aria-label="Rechercher dans Weball">
-    <button type="submit">Chercher</button>
-  </form>
-</section>
-
-<section class="matrice" aria-label="La matrice Weball">
-  {% for g in GROUPES %}
-  <div class="matrice-col" style="--c: {{ g.couleur }}">
-    <a class="matrice-tete" href="/{{ g.slug }}">
-      <span class="matrice-num">{{ loop.index }}</span>
-      <strong>{{ g.nom }}</strong>
-      <small>{{ g.description.split(' : ')[0] }}</small>
-    </a>
-    {% for t in g.types %}
-    {% set n = comptes.get(t.slug, 0) %}
-    <a class="matrice-case {{ 'vide' if not n }}" href="/{{ g.slug }}/{{ t.slug }}">
-      <span>{{ t.nom_pluriel }}</span><b>{{ n }}</b>
-    </a>
-    {% endfor %}
+<section class="v-ouverture"><div class="v-large v-deux">
+  <div class="v-pile">
+    <h1>Je veux comprendre.</h1>
+    <p>Weball range ce qui existe et relie chaque chose aux autres. Vous cherchez un nom, vous découvrez tout ce qui y mène.</p>
+    {{ chercher("q", "La Réunion, Unesco…") }}
+    <a class="v-lien" href="#histoire">Suivre le fil</a>
   </div>
+  <div class="fil" id="fil">
+    <div class="fil-cadre"><div class="fil-carre">
+      <svg aria-hidden="true" viewBox="0 0 100 100">
+        <polygon class="fil-trait" pathLength="100" points="{% for p in fil %}{{ p.x }},{{ p.y }} {% endfor %}"/>
+        {% for p in fil %}<circle class="fil-point" cx="{{ p.x }}" cy="{{ p.y }}" r="1.1"/>{% endfor %}
+        <line id="fil-actif" x1="{{ fil[0].x }}" y1="{{ fil[0].y }}" x2="{{ fil[1].x }}" y2="{{ fil[1].y }}"/>
+        <circle id="fil-de" class="fil-bout" cx="{{ fil[0].x }}" cy="{{ fil[0].y }}" r="2"/><circle id="fil-vers" class="fil-bout" cx="{{ fil[1].x }}" cy="{{ fil[1].y }}" r="2"/>
+        <circle class="fil-bout" cx="50" cy="50" r="5"/>
+      </svg>
+      {% for p in fil %}<button type="button" class="fil-nom p{{ p.pos }}" style="left: {{ p.x }}%; top: {{ p.y }}%" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ p.nom|replace("Petit Prince", "Petit<br>Prince")|safe }}</button>
+      {% endfor %}
+    </div></div>
+    <div class="fil-pied"><p aria-live="polite"><span id="fil-phrase">{{ fil[0].phrase }}</span> <a id="fil-fiche" href="{{ fil[1].url or '#' }}"{% if not fil[1].url %} hidden{% endif %}>Ouvrir la fiche {{ fil[1].nom }}</a></p>
+      <button type="button" id="fil-suivant">Lien suivant</button></div>
+  </div>
+</div></section>
+<section class="v-recit" id="histoire"><div class="v-large">
+  <div class="v-deux">{{ figure(0) }}<div class="v-pile"><h2>Vous cherchez une île.</h2><p>{{ lien("reunion", "La Réunion") }}. Vous vouliez savoir où elle se trouve et ce qu’on y voit. La réponse est là, en haut de la fiche.</p></div></div>
+  <div class="v-deux">{{ figure(2) }}<div class="v-pile"><h2>Vous tombez sur un aviateur.</h2><p>{{ lien("garros", "Roland Garros") }} est né à {{ lien("saint-denis", "Saint-Denis") }}. Avant d’être un stade, c’était un pilote : le premier à traverser la Méditerranée sans escale.</p></div></div>
+  <div class="v-deux">{{ figure(6) }}<div class="v-pile"><h2>Il vous mène au Petit Prince.</h2><p>De l’{{ lien("aviation", "aviation") }} à {{ lien("saint-exupery", "Saint-Exupéry") }}, de Saint-Exupéry à {{ lien("petit-prince", "son livre") }}. Vous n’avez rien cherché de plus, vous avez suivi les liens.</p></div></div>
+  <div class="v-deux">{{ figure(10) }}<div class="v-pile"><h2>Et le fil revient à l’île.</h2><p>Le livre paraît à {{ lien("new-york", "New York") }}, où siège l’{{ lien("onu", "ONU") }}, dont l’{{ lien("unesco", "Unesco") }} fait partie. L’Unesco a inscrit les cirques de La Réunion au patrimoine mondial. Dix noms, une seule ligne.</p></div></div>
+</div></section>
+<section class="v-ciel"><div class="v-large v-deux">
+  <div class="v-pile"><h2>Vérifiez à la source.</h2><p>Les faits trouvés par Weball renvoient à leur source. Vous pouvez l’ouvrir, la lire et vous faire votre avis.</p></div>
+  {% set insee = "https://www.insee.fr/fr/metadonnees/geographie/departement/974-la-reunion" %}{% set unesco = "https://whc.unesco.org/fr/decisions/3983" %}
+  <article class="v-fiche"><p>Exemple, dans Classeur, Localités</p><h3>{{ lien("reunion", "La Réunion") }}</h3>
+    <dl>{% for nom, fait, source, url in [("Statut", "Département et région d’outre‑mer", "Insee", insee), ("Chef-lieu", "Saint-Denis", "Insee", insee), ("Communes", "24", "Insee", insee), ("Volcans", "Piton des Neiges, Piton de la Fournaise", "Unesco", unesco), ("Patrimoine mondial", "Pitons, cirques et remparts, 2010", "Unesco", unesco)] %}
+      <div><dt>{{ nom }}</dt><dd>{{ fait }}</dd><dd class="source"><a href="{{ url }}" rel="noopener">{{ source }}</a></dd></div>{% endfor %}
+    </dl></article>
+</div></section>
+<section><div class="v-large"><h2>Tout a sa place.</h2><div class="v-rangs">
+  {% for g in GROUPES %}<a href="/{{ g.slug }}"><strong>{{ g.description.split(" : ")[0] }}</strong><b>{{ g.nom }}</b><span>{{ g.types|map(attribute="nom_pluriel")|join(", ")|capitalize }}</span></a>
   {% endfor %}
-</section>
-
-{% if recents %}
-<section class="bloc">
-  <h2 class="titre-bloc">Dernières fiches</h2>
-  <div class="cartes">{% for el in recents %}{% include "_carte.html" %}{% endfor %}</div>
-</section>
-{% endif %}
+</div></div></section>
+<section class="v-corail"><div class="v-large v-deux"><h2>Il manque quelqu’un, un lieu, une idée ?</h2>
+  <div class="v-pile"><p>Proposez la fiche. Elle est relue avant d’être publiée, puis reliée aux autres.</p><a class="v-bouton" href="/proposer" rel="nofollow">Proposer une fiche</a></div></div></section>
+{{ fin() }}
+<script>
+(() => { const fil = {{ fil|tojson }}, $ = i => document.getElementById(i), noms = [...document.querySelectorAll('.fil-nom')];
+  let i = 0;
+  const poser = (el, v) => { for (const k in v) el.setAttribute(k, v[k]); };
+  const aller = n => { i = n; const a = fil[i], b = fil[(i + 1) % fil.length];
+    poser($('fil-actif'), {x1: a.x, y1: a.y, x2: b.x, y2: b.y}); poser($('fil-de'), {cx: a.x, cy: a.y}); poser($('fil-vers'), {cx: b.x, cy: b.y});
+    $('fil-phrase').textContent = a.phrase;
+    const f = $('fil-fiche'); f.hidden = !b.url; if (b.url) { f.href = b.url; f.textContent = 'Ouvrir la fiche ' + b.nom; }
+    noms.forEach((e, k) => e.setAttribute('aria-pressed', k === i)); };
+  noms.forEach((e, k) => e.addEventListener('click', () => aller(k)));
+  $('fil-suivant').addEventListener('click', () => aller((i + 1) % fil.length)); })();
+</script>
 {% endblock %}

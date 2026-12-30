@@ -1,0 +1,4 @@
+{% macro chercher(id, exemple) %}<form class="v-recherche" action="/recherche" method="get" role="search">
+  <input id="{{ id }}" type="search" name="q" required placeholder="{{ exemple }}" aria-label="Rechercher dans Weball"><button type="submit">Chercher</button>
+</form>{% endmacro %}
+{% macro fin() %}<section class="v-fin"><div class="v-large"><h2>Par quel nom commencez-vous ?</h2>{{ chercher("q-fin", "La Réunion, Unesco…") }}</div></section>{% endmacro %}
