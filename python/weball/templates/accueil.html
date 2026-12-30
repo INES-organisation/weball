@@ -1,6 +1,6 @@
 {% extends "_vitrine.html" %}
 {% from "_vitrine_macros.html" import chercher, fin %}
-{% block jsonld %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Weball", "url": SITE_URL ~ "/", "potentialAction": {"@type": "SearchAction", "target": SITE_URL ~ "/recherche?q={q}", "query-input": "required name=q"}, "publisher": {"@type": "Organization", "name": "WebAllOne", "url": "https://weballone.com", "logo": SITE_URL ~ "/static/decagramme.svg"}}|tojson_ld|safe }}</script>{% endblock %}
+{% block jsonld %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Weball", "url": SITE_URL ~ "/", "potentialAction": {"@type": "SearchAction", "target": SITE_URL ~ "/recherche?q={q}", "query-input": "required name=q"}, "publisher": {"@type": "Organization", "name": "WebAllOne", "url": "https://weballone.com", "logo": SITE_URL ~ "/static/logo.svg"}}|tojson_ld|safe }}</script>{% endblock %}
 {% macro lien(cle, texte) %}{% set p = fil|selectattr("cle", "equalto", cle)|first %}{% if p.url %}<a href="{{ p.url }}">{{ texte }}</a>{% else %}{{ texte }}{% endif %}{% endmacro %}
 {% macro trace(points) %}{% for x, y in points %}{{ x }},{{ y }} {% endfor %}{% endmacro %}
 {% macro figure(n) %}{% set boucle = etapes + etapes[:1] %}<svg aria-hidden="true" viewBox="0 0 100 100"><polygon class="fond" points="{{ trace(etapes) }}"/><polyline points="{{ trace(boucle[:n + 1]) }}"/>{% for x, y in etapes[:n + 1] %}<circle cx="{{ x }}" cy="{{ y }}" r="2.6"/>{% endfor %}<circle class="ici" cx="{{ boucle[n][0] }}" cy="{{ boucle[n][1] }}" r="4.6"/></svg>{% endmacro %}
@@ -21,7 +21,7 @@
         <circle id="fil-de" class="fil-bout" cx="{{ fil[0].x }}" cy="{{ fil[0].y }}" r="2"/><circle id="fil-vers" class="fil-bout" cx="{{ fil[1].x }}" cy="{{ fil[1].y }}" r="2"/>
         <circle class="fil-bout" cx="50" cy="50" r="5"/>
       </svg>
-      {% for p in fil %}<button type="button" class="fil-nom p{{ p.pos }}" style="left: {{ p.x }}%; top: {{ p.y }}%" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ p.nom|replace("Petit Prince", "Petit<br>Prince")|safe }}</button>
+      {% for p in fil %}<button type="button" class="fil-nom p{{ p.pos }}" style="left: {{ p.x }}%; top: {{ p.y }}%" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ p.nom|replace("Petit Prince", "Petit<br>Prince")|replace("Morane-", "Morane-<br>")|safe }}</button>
       {% endfor %}
     </div></div>
     <div class="fil-pied"><p aria-live="polite"><span id="fil-phrase">{{ fil[0].phrase }}</span> <a id="fil-fiche" href="{{ fil[1].url or '#' }}"{% if not fil[1].url %} hidden{% endif %}>Ouvrir la fiche {{ fil[1].nom }}</a></p>
@@ -31,8 +31,8 @@
 <section class="v-recit" id="histoire"><div class="v-large">
   <div class="v-deux">{{ figure(0) }}<div class="v-pile"><h2>Vous cherchez une île.</h2><p>{{ lien("reunion", "La Réunion") }}. Vous vouliez savoir où elle se trouve et ce qu’on y voit. La réponse est là, en haut de la fiche.</p></div></div>
   <div class="v-deux">{{ figure(2) }}<div class="v-pile"><h2>Vous tombez sur un aviateur.</h2><p>{{ lien("garros", "Roland Garros") }} est né à {{ lien("saint-denis", "Saint-Denis") }}. Avant d’être un stade, c’était un pilote : le premier à traverser la Méditerranée sans escale.</p></div></div>
-  <div class="v-deux">{{ figure(6) }}<div class="v-pile"><h2>Il vous mène au Petit Prince.</h2><p>De l’{{ lien("aviation", "aviation") }} à {{ lien("saint-exupery", "Saint-Exupéry") }}, de Saint-Exupéry à {{ lien("petit-prince", "son livre") }}. Vous n’avez rien cherché de plus, vous avez suivi les liens.</p></div></div>
-  <div class="v-deux">{{ figure(10) }}<div class="v-pile"><h2>Et le fil revient à l’île.</h2><p>Le livre paraît à {{ lien("new-york", "New York") }}, où siège l’{{ lien("onu", "ONU") }}, dont l’{{ lien("unesco", "Unesco") }} fait partie. L’Unesco a inscrit les cirques de La Réunion au patrimoine mondial. Dix noms, une seule ligne.</p></div></div>
+  <div class="v-deux">{{ figure(7) }}<div class="v-pile"><h2>Il vous mène au Petit Prince.</h2><p>De l’{{ lien("aviation", "aviation") }} à l’{{ lien("aeropostale", "Aéropostale") }}, puis à {{ lien("saint-exupery", "Saint-Exupéry") }} et à {{ lien("petit-prince", "son livre") }}. Vous n’avez rien cherché de plus, vous avez suivi les liens.</p></div></div>
+  <div class="v-deux">{{ figure(12) }}<div class="v-pile"><h2>Et le fil revient à l’île.</h2><p>Le livre paraît à {{ lien("new-york", "New York") }}, où siège l’{{ lien("onu", "ONU") }}, dont l’{{ lien("unesco", "Unesco") }} fait partie. L’Unesco a inscrit le {{ lien("piton", "Piton des Neiges") }} et les cirques de La Réunion au patrimoine mondial. Douze noms, une seule ligne.</p></div></div>
 </div></section>
 <section class="v-ciel"><div class="v-large v-deux">
   <div class="v-pile"><h2>Vérifiez à la source.</h2><p>Les faits trouvés par Weball renvoient à leur source. Vous pouvez l’ouvrir, la lire et vous faire votre avis.</p></div>

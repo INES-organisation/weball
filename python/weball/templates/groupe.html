@@ -6,7 +6,7 @@
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}|tojson_ld|safe }}</script>{% endblock %}
 {% block description %}{{ promesse }}. {{ groupe.description }}{% endblock %}
 {% block contenu %}
-<section class="v-ouverture courte"><div class="v-large v-pile">
+<section class="v-ouverture courte"><div class="v-large v-pile"><img class="v-symbole" src="{{ statique('dodecagramme-clair.svg') }}" alt="" width="420" height="420">
   <nav class="ariane" aria-label="Fil d'Ariane"><a href="/">Weball</a><span>{{ groupe.nom }}</span></nav>
   <h1>{{ promesse }}</h1>
   <p>{{ groupe.description }} Chaque fiche présente l’essentiel et mène aux fiches voisines.</p>

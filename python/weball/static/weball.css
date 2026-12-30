@@ -275,7 +275,6 @@ html { scroll-behavior: smooth; }
 .pied li a { text-decoration: none; opacity: .8; }
 .pied li a:hover { opacity: 1; text-decoration: underline; }
 .pied > p { max-width: 76rem; margin: 0 auto; font-size: .88rem; opacity: .75; display: flex; align-items: center; gap: .5rem; }
-.pied > p img { filter: invert(1); }
 
 @media (max-width: 960px) {
   .matrice, .pied-matrice { grid-template-columns: repeat(2, 1fr); }

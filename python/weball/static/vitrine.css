@@ -21,6 +21,8 @@
 .courte h1 { max-width: 15ch; font-size: clamp(2.6rem, 6vw, 5.5rem) !important; }
 .courte .ariane, .courte .ariane a:hover { color: #fff; } .courte .ariane a { display: inline-block; padding-block: .6rem; } .courte .ariane span { padding-block: .6rem; }
 .courte .v-pile > p, .courte p { max-width: 48ch; }
+.vitrine main > .courte { position: relative; overflow: hidden; } .courte > div { position: relative; }
+.v-symbole { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: clamp(16rem, 28vw, 26rem); height: auto; } @media (max-width: 900px) { .v-symbole { display: none; } }
 .v-lien { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .v-recherche { display: flex; gap: .5rem; width: 100%; max-width: 34rem; padding: 7px; background: #fff; border-radius: 999px; }
 .v-recherche:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -38,9 +40,9 @@
 .fil-point { fill: #fff; } .fil-bout { fill: var(--accent); } #fil-actif { stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; }
 .fil-nom { position: absolute; min-height: 44px; min-width: 44px; padding: 0 .5rem; border: 0; background: none; color: #fff; font: 600 clamp(.82rem, 1.25vw, 1.06rem)/1.2 var(--sans); white-space: nowrap; cursor: pointer; }
 .fil-nom:hover, .fil-nom[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .25em; }
-.p0 { transform: translate(-50%, -105%); } .p5 { transform: translate(-50%, 5%); }
-.p1, .p2, .p3, .p4 { text-align: left; margin-left: 1.2%; transform: translateY(-50%); } .p1 { transform: translateY(-75%); } .p4 { transform: translateY(-25%); }
-.p6, .p7, .p8, .p9 { text-align: right; margin-left: -1.2%; transform: translate(-100%, -50%); } .p9 { transform: translate(-100%, -75%); } .p6 { transform: translate(-100%, -25%); }
+.p0 { transform: translate(-50%, -105%); } .p6 { transform: translate(-50%, 5%); }
+.p1, .p2, .p3, .p4, .p5 { text-align: left; margin-left: 1.2%; transform: translateY(-50%); } .p1 { transform: translateY(-75%); } .p5 { transform: translateY(-25%); }
+.p7, .p8, .p9, .p10, .p11 { text-align: right; margin-left: -1.2%; transform: translate(-100%, -50%); } .p11 { transform: translate(-100%, -75%); } .p7 { transform: translate(-100%, -25%); }
 .fil-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: .75rem; padding-top: 1rem; border-top: 1px solid #7f95f2; }
 .fil-pied p { flex: 1 1 15rem; margin: 0; min-height: 5.1rem; line-height: 1.6; }
 .fil-pied a { font-weight: 600; } .fil-pied a:not([hidden]) { display: block; width: fit-content; }
