@@ -839,3 +839,7 @@ def test_vitrine_accueil_et_groupes():
         page = client.get(f"/{g.slug}").text
         assert "FAQPage" in page and all(f'href="/{g.slug}/{t.slug}"' in page for t in g.types)
     assert 'class="recherche"' in client.get("/classeur/localite").text  # le reste du site garde son en-tête
+    # Symbole de Weball : étoile à 12 pointes, l'ancienne à 10 pointes redirige
+    assert client.get("/static/decagramme.svg", follow_redirects=False).headers["location"] == "/static/dodecagramme.svg"
+    import re
+    assert len(re.search(r'points="([^"]+)"', client.get("/static/dodecagramme.svg").text)[1].split()) == 12

@@ -28,7 +28,7 @@
 <body class="{% block corps %}{% endblock %}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
-  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('logo.svg') }}{% endblock %}" alt="" width="34" height="34"><span>Weball</span></a>
+  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('dodecagramme.svg') }}{% endblock %}" alt="" width="38" height="38"><span>Weball</span></a>
   {% block outils %}<form class="recherche" action="/recherche" method="get" role="search">
     <input type="search" name="q" value="{{ q|default('') }}" placeholder="Une personne, une institution, un lieu…" aria-label="Rechercher dans Weball">
   </form>
