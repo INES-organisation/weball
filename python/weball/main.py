@@ -74,6 +74,12 @@ async def _demarrer_arbre() -> None:
         app.state.arbre = asyncio.create_task(_relire_arbre())
 
 
+@app.get("/static/decagramme.svg", include_in_schema=False)
+def _ancien_symbole():
+    """Ancienne étoile à 10 pointes (devenue le symbole de Webox) : les liens existants montrent la bonne."""
+    return RedirectResponse("/static/dodecagramme.svg", status_code=301)
+
+
 app.mount("/static", StaticFiles(directory=ICI / "static"), name="static")
 # Photos et logos hérités du site PHP (chemins /photos/x.jpg et /logos/x.png en base).
 PUBLIC = ICI.parents[1] / "public"

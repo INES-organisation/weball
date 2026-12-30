@@ -28,7 +28,7 @@
 <body class="{% block corps %}{% endblock %}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
-  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('decagramme.svg') }}{% endblock %}" alt="" width="34" height="34"><span>Weball</span></a>
+  <a class="logo" href="/" aria-label="Weball, accueil"><img src="{% block logo %}{{ statique('dodecagramme.svg') }}{% endblock %}" alt="" width="38" height="38"><span>Weball</span></a>
   {% block outils %}<form class="recherche" action="/recherche" method="get" role="search">
     <input type="search" name="q" value="{{ q|default('') }}" placeholder="Une personne, une institution, un lieu…" aria-label="Rechercher dans Weball">
   </form>
@@ -79,7 +79,7 @@
     {% endfor %}
   </div>
   <p class="pied-contribuer"><a href="/proposer" rel="nofollow">Proposer une fiche</a>{% if membre_de(request) %}<a href="/espace">Mon espace</a>{% endif %}</p>
-  <p><img src="{{ statique('decagramme.svg') }}" alt="" width="18" height="18"> Weball, unité de connaissance de l'écosystème WebAllOne. <em>La qualité est essentielle.</em></p>
+  <p><img src="{{ statique('dodecagramme-clair.svg') }}" alt="" width="44" height="44"> Weball, unité de connaissance de l'écosystème WebAllOne. <em>La qualité est essentielle.</em></p>
 </footer>
 </body>
 </html>
