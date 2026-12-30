@@ -847,7 +847,14 @@ def test_vitrine_accueil_et_groupes():
     for url, logo in (("/", "logo-clair.svg"), ("/classeur/localite", "logo.svg")):
         page = client.get(url).text
         assert f'/static/{logo}' in page.split("</header>")[0] and "/static/dodecagramme-clair.svg" in page.split("<footer")[1]
-        # Menu latéral et pied de page : les 25 rubriques sur toutes les pages
-        for partie in (page.split('id="menu"')[1].split("</dialog>")[0], page.split("<footer")[1]):
-            assert all(f'href="/{g.slug}/{t.slug}"' in partie for g in main.GROUPES for t in g.types)
+        # Pied de page : les 25 rubriques partout ; la colonne latérale partout sauf sur l'accueil
+        pied = page.split("<footer")[1]
+        assert all(f'href="/{g.slug}/{t.slug}"' in pied for g in main.GROUPES for t in g.types)
+        # Connexion et inscription : uniquement dans l'en-tête
+        assert page.count('href="/inscription"') == page.split("</header>")[0].count('href="/inscription"') == 1
+        assert ('id="lateral"' in page) == (url != "/") == ('class="menu-ouvrir"' in page)
+    colonne = client.get("/classeur/localite").text.split('id="lateral"')[1].split('class="lateral-voile"')[0]
+    icones = client.get("/static/icones.svg").text
+    assert all(f'href="/{g.slug}/{t.slug}"' in colonne and f'id="{t.slug}"' in icones for g in main.GROUPES for t in g.types)
+    assert all(f'href="/{g.slug}"' not in colonne for g in main.GROUPES)
     assert "<h1>Localités" in client.get("/classeur/localite").text  # le menu ne doit pas écraser les variables des pages
