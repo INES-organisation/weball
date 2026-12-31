@@ -885,9 +885,30 @@ def test_import_retire_ce_que_ines_retire(monkeypatch):
     # Vrai retrait
     d = importer(faits=sans_siege, presse_internationale=None)
     assert "ville" not in d and "actualites" not in d and d["pays"] == "France" and d["date_creation_org"] == "1918"
+    # Un fait qu'INES n'a jamais envoyé (ancienne enquête), ou qui vient de l'enquête web, reste sur la fiche
+    with Session() as db:
+        el = db.scalar(select(Element).where(Element.slug == "aeropostale"))
+        el.donnees = {**el.donnees, "nom_officiel": "Compagnie générale aéropostale"}
+        db.commit()
+    assert importer(faits=sans_siege)["nom_officiel"] and importer(faits=sans_siege)["nom_officiel"]
+    importer(faits={**sans_siege, "surnom": "La Ligne"}, faits_sources={"surnom": [1]})
+    assert importer(faits=sans_siege)["surnom"] == "La Ligne"
+    assert "faits_ines" not in client.get("/classeur/autorite/aeropostale").text
     # Fiche venue d'ailleurs (membre) : ses champs restent
     with Session() as db:
         el = db.scalar(select(Element).where(Element.slug == "aeropostale"))
         el.source_table, el.donnees = "membres", {**el.donnees, "ville": "Toulouse"}
         db.commit()
     assert importer(faits=sans_siege)["ville"] == "Toulouse"
+
+
+def test_tenue_interne_jamais_affichee():
+    """Photos retirées, désaccords et suivi interne ne deviennent pas des sections publiques de la fiche."""
+    client, Session = _client()
+    with Session() as db:
+        db.add(Element(type_slug="personnalite", slug="x", titre="X", donnees={
+            "photos_retirees": ["https://exemple.fr/retiree.jpg"], "image_choisie": True, "veille_erreur": "panne-interne",
+            "contradictions": [{"cle": "surnom", "wikidata": "a", "web": "desaccord-interne"}], "faits_ines": ["surnom"]}))
+        db.commit()
+    page = client.get("/classeur/personnalite/x").text
+    assert not any(m in page for m in ("retiree.jpg", "Image choisie", "panne-interne", "desaccord-interne", "Faits ines"))

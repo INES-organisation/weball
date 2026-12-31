@@ -387,14 +387,20 @@ FAITS_RETIRABLES = ("date_naissance", "date_deces", "lieu_naissance", "lieu_dece
 
 def retirer_les_absents(donnees: dict, champs: dict, f: dict) -> list[str]:
     """Retire d'une fiche créée par INES ce qu'INES n'affirme plus, sans la vider quand une source est en panne.
-    Il faut une charge complète (même élément Wikidata, faits présents) ; si plus de la moitié des faits
+    Seuls les faits qu'INES a envoyés à l'import précédent (`faits_ines`) sont concernés : ceux d'une ancienne enquête
+    restent. Il faut une charge complète (même élément Wikidata, faits présents) ; si plus de la moitié des faits
     disparaissent d'un coup, on suppose une panne et on garde tout."""
     retires = []
+    suivis = donnees.get("faits_ines") or []
     if f.get("qid") and f["qid"] == donnees.get("wikidata_id") and f.get("faits"):
-        presents = [k for k in FAITS_RETIRABLES if not vide_champ(donnees.get(k))]
+        presents = [k for k in FAITS_RETIRABLES if k in suivis and not vide_champ(donnees.get(k))]
         absents = [k for k in presents if k not in champs]
         if 2 * len(absents) <= len(presents):
             retires += absents
+            suivis = []
+    # Un fait gardé à cause d'une panne reste suivi ; un fait issu de l'enquête web ne l'est pas
+    enquete = champs.get("faits_sources") or {}
+    donnees["faits_ines"] = [k for k in FAITS_RETIRABLES if k in suivis or (k in champs and k not in enquete)] or None
     # Presse : INES envoie explicitement null quand il l'écarte (homonyme) ; une clé absente peut être une panne
     if "presse_internationale" in f and f["presse_internationale"] is None and "actualites" not in champs and donnees.get("actualites"):
         retires.append("actualites")
@@ -685,7 +691,7 @@ async def import_ines(request: Request, db: Session = Depends(get_db)):
         el.image = image  # une photo principale choisie par un modérateur n'est jamais remplacée
     donnees = dict(el.donnees or {})
     champs = _champs_ines(type_slug, f)
-    if suit_ines and not cree:
+    if suit_ines:
         retirer_les_absents(donnees, champs, f)
     for k, v in champs.items():
         if suit_ines or k in ("wikidata_id", "sources", "relations", "actualites", "videos", "liens_web",

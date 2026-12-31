@@ -25,7 +25,7 @@ HISTORIQUE_MAX = 30
 NON_FAITS = {"sources", "relations", "actualites", "videos", "liens_web", "galerie_photos", "photos_retirees",
              "image_choisie", "sources_enquete", "faits_sources", "biographie_sources", "site_officiel_pages",
              "publications_scientifiques", "reseaux_sociaux", "comite_direction", "contradictions",
-             "historique_veille", "veille_le", "wikidata_id", "wikipedia_url", "registre_officiel", "biographie",
+             "historique_veille", "veille_le", "faits_ines", "wikidata_id", "wikipedia_url", "registre_officiel", "biographie",
              "territoire", "latitude", "longitude"}
 
 

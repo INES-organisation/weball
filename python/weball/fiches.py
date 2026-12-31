@@ -461,7 +461,10 @@ def vue_generique(d: dict, pris: set) -> VueFiche:
 
 
 VUES = {"personnalite": vue_personnalite, "autorite": vue_autorite}
-CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire"}
+CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire",
+                 # Tenue interne de la fiche : affichée à part par le gabarit (historique, désaccords) ou jamais
+                 "faits_ines", "photos_retirees", "image_choisie", "historique_veille", "veille_le", "veille_erreur",
+                 "contradictions"}
 
 
 def vue_fiche(type_slug: str, donnees: dict, sous_titre: str | None = None, titre: str | None = None) -> VueFiche:
