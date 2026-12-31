@@ -524,3 +524,34 @@ sup.renvoi a { text-decoration: none; color: var(--accent, #1c7ed6); }
 .pied-fin { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 1.25rem 0 0; font-size: .9rem; } .pied-fin em { margin-left: auto; }
 @media (max-width: 960px) { .pied-matrice { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
 @media (max-width: 680px) { .pied-marque { grid-template-columns: 1fr; } .pied-fin em { margin-left: 0; } .pied li a { min-height: 40px; } }
+
+/* Crédits des photos */
+.credit { font-size: .74rem; line-height: 1.35; color: var(--doux); margin-top: .35rem; overflow-wrap: anywhere; }
+.credit a, .galerie .credit a { display: inline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.visionneuse .v-credit { margin: .6rem auto 0; max-width: 90vw; text-align: center; font-size: .85rem; color: #fff; }
+
+/* Fiche vérifiée et gestion par l'établissement */
+.verifiee { background: #d3f0dc; color: #0f5a2a; text-decoration: none; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.etablissement { background: var(--carte); border: 1.5px solid var(--ligne); border-left: 5px solid #15803d; border-radius: var(--rayon); padding: 1.1rem 1.3rem; }
+.etablissement h2 { margin-top: 0; }
+.horaires-fiche { border-collapse: collapse; margin: 1rem 0 .6rem; }
+.horaires-fiche caption { text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; color: var(--doux); }
+.horaires-fiche th { text-align: left; font-weight: 500; padding: .2rem 1.5rem .2rem 0; vertical-align: top; }
+.horaires-fiche td { padding: .2rem 0; }
+.votre-etablissement .bouton { margin-top: .4rem; }
+.boutons button, form > button.bouton { font: 600 .95rem var(--sans); cursor: pointer; }
+.info { background: #e4edff; border: 1.5px solid #b9d2ff; border-radius: var(--rayon); padding: .7rem 1rem; }
+.formulaire fieldset { border: 1.5px solid var(--ligne); border-radius: var(--rayon); padding: .8rem 1rem 1rem; margin: 0; display: grid; gap: .7rem; min-width: 0; }
+.formulaire legend { font-weight: 600; padding: 0 .35rem; }
+.formulaire label.choix { display: flex; gap: .6rem; align-items: baseline; font-weight: 500; }
+.formulaire .choix input { width: auto; flex: none; }
+.formulaire .choix small { display: block; }
+.formulaire .detail-preuve { margin-left: 1.6rem; }
+.formulaire .horaires label { grid-template-columns: 6.5rem 1fr; align-items: center; }
+.saisie-code { max-width: 12rem; letter-spacing: .3em; font-size: 1.3rem; }
+.quitter { margin: 1.5rem 0; }
+.demande { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: .6rem 0; }
+.demande dt { color: var(--doux); } .demande dd { margin: 0; overflow-wrap: anywhere; }
+.attention { color: #b42318; }
+@media (max-width: 600px) { .demande { grid-template-columns: 1fr; gap: 0; } .demande dd { margin-bottom: .5rem; } }
+.texte-legal h2 { font-size: 1.3rem; margin: 1.8rem 0 .5rem; }

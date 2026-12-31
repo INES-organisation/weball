@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mes informations : {{ el.titre }} · Weball{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block contenu %}
+<div class="page page-etroite">
+  <header class="tete-page" style="--c: var(--accent)">
+    <p class="surtitre">Fiche vérifiée</p>
+    <h1>{{ el.titre }}</h1>
+    <p class="chapo">Ces informations s'affichent sur la fiche dans un bloc à votre nom, avec la date de leur mise à jour. Tous les champs sont facultatifs.</p>
+  </header>
+  {% if enregistre %}<p class="info" role="status">C'est enregistré. <a href="{{ url_fiche(el) }}#etablissement">Voir la fiche</a></p>{% endif %}
+  {% if erreurs %}<div class="alerte" role="alert"><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="formulaire" method="post" action="/etablissement/{{ el.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Adresse <textarea name="adresse" rows="3" maxlength="300">{{ v.adresse or '' }}</textarea></label>
+    <label>Téléphone <input name="telephone" type="tel" maxlength="40" value="{{ v.telephone or '' }}"></label>
+    <label>E-mail affiché au public <input name="email" type="email" maxlength="200" value="{{ v.email or '' }}"></label>
+    <label>Site web <input name="site_web" type="url" maxlength="500" placeholder="https://" value="{{ v.site_web or '' }}"></label>
+    <fieldset class="horaires"><legend>Horaires</legend>
+      {% for j in JOURS %}<label>{{ j|capitalize }} <input name="{{ j }}" maxlength="80" placeholder="{{ 'Fermé' if j == 'dimanche' else '9 h à 12 h, 14 h à 18 h' }}" value="{{ (v.horaires or {}).get(j, '') }}"></label>{% endfor %}
+    </fieldset>
+    <p class="boutons"><button class="bouton principal" name="action" value="enregistrer">Publier sur la fiche</button> <a class="bouton" href="{{ url_fiche(el) }}">Voir la fiche</a></p>
+  </form>
+  <details class="quitter"><summary>Ne plus gérer cette fiche</summary>
+    <p>La mention « Vérifiée par l'établissement » et vos informations disparaîtront de la fiche.</p>
+    <form method="post" action="/etablissement/{{ el.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bouton" name="action" value="quitter">Ne plus gérer cette fiche</button></form>
+  </details>
+  <p class="detail">Une erreur dans le texte de la fiche ? <a href="/proposer?fiche={{ el.id }}">Proposer une correction</a></p>
+</div>
+{% endblock %}

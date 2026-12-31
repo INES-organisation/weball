@@ -14,18 +14,18 @@ from starlette.background import BackgroundTask
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, quote
 
 from slugify import slugify
 from sqlalchemy import String, delete, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import arbre, completude, courriels, ines, membres, veille, vitrine
+from . import arbre, completude, courriels, droits, ines, membres, revendications, veille, vitrine
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
 from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
-from .db import Base, Element, Proposition, element_categorie, element_type, make_session_factory
+from .db import Base, Element, Etablissement, Proposition, Revendication, element_categorie, element_type, make_session_factory
 
 ICI = Path(__file__).parent
 # Noms, descriptions et couleurs lus dans l'arborescence INES au démarrage (catalogue local sinon).
@@ -269,9 +269,14 @@ def espace(request: Request, db: Session = Depends(get_db)):
         return _redirige(request, "/connexion?suite=/espace")
     props = db.scalars(select(Proposition).where(Proposition.auteur_sub == membre["sub"])
                        .order_by(Proposition.cree_le.desc())).all()
+    demandes = db.scalars(select(Revendication).where(
+        Revendication.membre_sub == membre["sub"], Revendication.statut.in_(("a_prouver", "en_attente", "refusee")))
+        .order_by(Revendication.cree_le.desc()).limit(8)).all()
+    gerees = db.scalars(select(Etablissement).where(Etablissement.membre_sub == membre["sub"])).all()
     stats = {s: sum(p.statut == s for p in props) for s in ("en_attente", "acceptee", "refusee")}
     return _page(request, "espace.html", {"props": props[:8], "stats": stats, "total": len(props),
-                                          "elements": _elements_de(db, props[:8])})
+                                          "elements": _elements_de(db, [*props[:8], *demandes, *gerees]),
+                                          "demandes": demandes, "gerees": gerees})
 
 
 @app.get("/admin")
@@ -449,26 +454,22 @@ def _champs_ines(type_slug: str, f: dict) -> dict:
     if type_slug not in ("personnalite", "autorite"):
         for k in FAITS_PAR_TYPE:
             d[k] = faits.get(k)
-    # Veille web (Brave) : actualités, vidéos et pages de référence + bases de référence (Wikidata)
-    d["actualites"] = [{"titre": a.get("titre"), "url": a.get("url"), "date": a.get("date"), "plateforme": a.get("source")}
-                       for a in f.get("actualites") or [] if a.get("url")] or None
-    d["videos"] = [{"titre": v.get("titre"), "url": v.get("url"), "date": v.get("date"), "image": v.get("image"),
-                    "plateforme": v.get("chaine") or v.get("source"), "duree": v.get("duree")}
-                   for v in f.get("videos") or [] if v.get("url")] or None
-    d["liens_web"] = [{"titre": w.get("source") or w.get("titre"), "url": w.get("url")} for w in f.get("web") or []] \
-        + [{"titre": r.get("nom"), "url": r.get("url")} for r in f.get("references") or []] or None
-    # Presse internationale (GDELT) à la suite des actualités, sans doublon
-    vus = {a["titre"] for a in d["actualites"] or []}
-    inter = [{"titre": a.get("titre"), "url": a.get("url"), "date": a.get("date"), "plateforme": a.get("source"),
-              "langue": a.get("langue")} for a in f.get("presse_internationale") or [] if a.get("url") and a.get("titre") not in vus]
-    d["actualites"] = ((d["actualites"] or []) + inter)[:20] or None
-    # Chaîne YouTube officielle : ses dernières vidéos en tête
+    # Presse internationale (GDELT). Les résultats de moteurs de recherche qu'INES envoie aussi (`actualites`, `videos`,
+    # `web`) ne sont pas gardés : leurs conditions l'interdisent (droits.py).
+    vus = set()
+    d["actualites"] = [{"titre": a.get("titre"), "url": a.get("url"), "date": a.get("date"), "plateforme": a.get("source"),
+                        "langue": a.get("langue")} for a in f.get("presse_internationale") or []
+                       if a.get("url") and not (a.get("titre") in vus or vus.add(a.get("titre")))][:20] or None
+    # Bases de référence reliées par Wikidata
+    d["liens_web"] = [{"titre": r.get("nom"), "url": r.get("url"), "base": True} for r in f.get("references") or []] or None
+    # Chaîne YouTube officielle : ses dernières vidéos, gardées 30 jours au plus (droits.py)
     yt = f.get("youtube") or {}
-    if yt.get("dernieres"):
-        d["videos"] = ([{"titre": v["titre"], "url": v["url"], "date": v.get("date"), "image": v.get("image"),
-                         "plateforme": yt.get("titre")} for v in yt["dernieres"]] + (d["videos"] or []))[:12]
+    d["videos"] = [{"titre": v["titre"], "url": v["url"], "date": v.get("date"), "image": v.get("image"),
+                    "plateforme": yt.get("titre")} for v in yt.get("dernieres") or []][:12] or None
     if yt.get("abonnes"):
         d["chaine_youtube"] = f"{int(yt['abonnes']):,} abonnés".replace(",", " ")
+    if yt:
+        d["youtube_le"] = datetime.now(UTC).replace(tzinfo=None).isoformat(timespec="seconds")
     # Enquête web d'INES : chaque fait relié à ses sources numérotées (« Sources de la fiche »)
     d["sources_enquete"] = f.get("sources_enquete") or None
     d["faits_sources"] = {CLES_WEBALL.get(k, k): v for k, v in (f.get("faits_sources") or {}).items()} or None
@@ -623,7 +624,7 @@ async def demander_enrichissement(db: Session, el: Element) -> str | None:
 @app.post("/fiche/{element_id}/enrichir")
 async def enrichir_fiche(element_id: int, request: Request, db: Session = Depends(get_db)):
     """Bouton « Enrichir la fiche » (modérateurs) : INES identifie la fiche dans Wikidata, rassemble tout ce
-    qu'il trouve (Wikidata, Brave, registre, site officiel, Perplexity…) et la republie ici."""
+    qu'il trouve (Wikidata, registre, site officiel, Perplexity…) et la republie ici."""
     _moderateur_csrf(request, (await _formulaire(request)).get("csrf", ""))
     el = db.get(Element, element_id)
     if not el or el.type_slug not in TYPES_PAR_SLUG:
@@ -690,13 +691,13 @@ async def import_ines(request: Request, db: Session = Depends(get_db)):
     image = f.get("image") or f.get("logo")
     if image and (suit_ines or not el.image) and not (el.donnees or {}).get("image_choisie"):
         el.image = image  # une photo principale choisie par un modérateur n'est jamais remplacée
-    donnees = dict(el.donnees or {})
+    donnees = droits.sans_moteurs(el.donnees)
     champs = _champs_ines(type_slug, f)
     if suit_ines:
         retirer_les_absents(donnees, champs, f)
     for k, v in champs.items():
         if suit_ines or k in ("wikidata_id", "sources", "relations", "actualites", "videos", "liens_web",
-                              "chaine_youtube", "registre_officiel", "galerie_photos", "biographie",
+                              "chaine_youtube", "youtube_le", "registre_officiel", "galerie_photos", "biographie",
                               "biographie_sources", "fortune", "chiffre_affaires", "capitalisation",
                               "sources_enquete", "faits_sources", "contradictions", "territoire") \
                 or vide_champ(donnees.get(k)):
@@ -852,9 +853,14 @@ def moderation(request: Request, statut: str = "en_attente", db: Session = Depen
     statut = statut if statut in ("en_attente", "acceptee", "refusee") else "en_attente"
     props = db.scalars(select(Proposition).where(Proposition.statut == statut)
                        .order_by(Proposition.cree_le.desc()).limit(200)).all()
+    demandes = db.scalars(select(Revendication).where(Revendication.statut == statut)
+                          .order_by(Revendication.cree_le.desc()).limit(200)).all()
+    gerees = db.scalars(select(Etablissement).order_by(Etablissement.verifie_le.desc())).all()
     noms_cat = {(t.slug, c): nom.strip("\u2003") for _, ts in _choix_types() for t, cs in ts for c, nom in cs}
     return _page(request, "moderation.html", {"props": props, "statut": statut, "types": TYPES_PAR_SLUG,
-                                              "noms_cat": noms_cat, "elements": _elements_de(db, props)})
+                                              "noms_cat": noms_cat, "elements": _elements_de(db, [*props, *demandes, *gerees]),
+                                              "demandes": demandes, "gerees": gerees,
+                                              "deja": {e.element_id: e for e in gerees}})
 
 
 def publier(db: Session, p: Proposition) -> Element:
@@ -908,14 +914,271 @@ async def moderer(request: Request, prop_id: int, db: Session = Depends(get_db))
     return r
 
 
+# --- Revendication d'une fiche par son établissement (gratuite) --------------------------------
+def _fiche_revendicable(db: Session, element_id: int) -> Element:
+    el = db.get(Element, element_id)
+    if not el or el.type_slug not in revendications.TYPES or el.type_slug not in TYPES_PAR_SLUG:
+        raise HTTPException(404)
+    return el
+
+
+def _preuve_courriel(el: Element) -> str | None:
+    """Domaine auquel un code peut être envoyé ; None s'il n'y a pas de site officiel, ou pas d'envoi d'e-mails."""
+    return revendications.domaine_du_site((el.donnees or {}).get("site_web")) if courriels.actif() else None
+
+
+def _ma_revendication(request: Request, db: Session, ident: int) -> Revendication:
+    r, membre = db.get(Revendication, ident), membre_de(request)
+    if not r or not membre or r.membre_sub != membre["sub"]:
+        raise HTTPException(404)
+    return r
+
+
+def _csrf(request: Request, v: dict) -> None:
+    if not membres.csrf_valide(session_de(request), v.get("csrf", "")):
+        raise HTTPException(400, "Formulaire expiré, merci de recharger la page.")
+
+
+def _envoi_recue(db: Session, r: Revendication, el: Element) -> BackgroundTask | None:
+    if not courriels.actif():
+        return None
+    actuel = db.get(Etablissement, el.id)
+    return BackgroundTask(courriels.envoyer_tout, courriels.revendication_recue(
+        r, el.titre, SITE_URL, actuel.membre_email if actuel else None))
+
+
+@app.get("/revendiquer/{element_id}")
+def revendiquer(request: Request, element_id: int, db: Session = Depends(get_db)):
+    el, membre = _fiche_revendicable(db, element_id), membre_de(request)
+    if not membre:
+        return _redirige(request, f"/connexion?suite=/revendiquer/{el.id}")
+    etab = db.get(Etablissement, el.id)
+    if etab and etab.membre_sub == membre["sub"]:
+        return _redirige(request, f"/etablissement/{el.id}")
+    ouverte = db.scalar(select(Revendication.id).where(Revendication.element_id == el.id, Revendication.membre_sub == membre["sub"],
+                                                       Revendication.statut.in_(revendications.OUVERTES)))
+    if ouverte:
+        return _redirige(request, f"/revendication/{ouverte}")
+    return _page(request, "revendiquer.html", {"el": el, "v": {}, "erreurs": [], "deja": bool(etab), "domaine": _preuve_courriel(el)})
+
+
+@app.post("/revendiquer/{element_id}")
+async def revendiquer_envoi(request: Request, element_id: int, db: Session = Depends(get_db)):
+    el, membre = _fiche_revendicable(db, element_id), membre_de(request)
+    if not membre:
+        return _redirige(request, f"/connexion?suite=/revendiquer/{el.id}")
+    v, fichier = await revendications.formulaire_avec_fichier(request)
+    _csrf(request, v)
+    etab, domaine, erreurs = db.get(Etablissement, el.id), _preuve_courriel(el), []
+    if etab and etab.membre_sub == membre["sub"]:
+        return _redirige(request, f"/etablissement/{el.id}")
+    miennes = select(func.count()).select_from(Revendication).where(Revendication.membre_sub == membre["sub"])
+    if db.scalar(miennes.where(Revendication.element_id == el.id, Revendication.statut.in_(revendications.OUVERTES))):
+        return _redirige(request, f"/revendiquer/{el.id}")
+    if db.scalar(miennes.where(Revendication.cree_le > revendications.maintenant() - timedelta(days=1))) >= revendications.MAX_PAR_JOUR:
+        erreurs.append(f"Vous avez déjà fait {revendications.MAX_PAR_JOUR} demandes en 24 heures. Merci de réessayer demain.")
+    siret = re.sub(r"\s", "", v.get("siret", ""))
+    if not revendications.siret_valide(siret):
+        erreurs.append("Le SIRET doit comporter 14 chiffres. Vérifiez votre saisie.")
+    if not 2 <= len(v.get("fonction", "")) <= 120:
+        erreurs.append("Indiquez votre fonction dans l'établissement.")
+    if len(v.get("message", "")) > 1000:
+        erreurs.append("Le message doit faire au plus 1 000 caractères.")
+    if v.get("habilite") != "oui":
+        erreurs.append("Confirmez que vous êtes habilité à représenter l'établissement.")
+    preuve, format_fichier = v.get("preuve"), revendications.type_du_fichier(fichier)
+    if preuve == "courriel" and domaine:
+        if not revendications.courriel_du_domaine(v.get("courriel_pro", ""), domaine):
+            erreurs.append(f"L'adresse e-mail doit se terminer par @{domaine}. Sinon, joignez un justificatif.")
+    elif preuve == "justificatif":
+        if not fichier:
+            erreurs.append("Joignez un justificatif.")
+        elif len(fichier) > revendications.FICHIER_MAX or not format_fichier:
+            erreurs.append("Le justificatif doit être un fichier PDF, JPG ou PNG de 5 Mo au plus.")
+    else:
+        erreurs.append("Choisissez une preuve.")
+    if erreurs:
+        return _page(request, "revendiquer.html", {"el": el, "v": v, "erreurs": erreurs, "deja": bool(etab), "domaine": domaine}, 422)
+    par_courriel = preuve == "courriel"
+    r = Revendication(element_id=el.id, membre_sub=membre["sub"], membre_email=membre["email"], membre_nom=membre.get("nom"),
+                      siret=siret, fonction=v["fonction"], message=v.get("message") or None, preuve=preuve,
+                      registre=await revendications.lire_registre(siret), statut="a_prouver" if par_courriel else "en_attente",
+                      courriel_pro=v["courriel_pro"].lower() if par_courriel else None,
+                      justificatif=None if par_courriel else fichier, justificatif_type=None if par_courriel else format_fichier[0])
+    db.add(r)
+    db.flush()
+    code = revendications.nouveau_code(r) if par_courriel else None
+    db.commit()
+    rep = _redirige(request, f"/revendication/{r.id}")
+    rep.background = BackgroundTask(courriels.envoyer_tout, courriels.revendication_code(r, el.titre, code, SITE_URL)) \
+        if par_courriel else _envoi_recue(db, r, el)
+    return rep
+
+
+@app.get("/revendication/{ident}")
+def revendication(request: Request, ident: int, etat: str = "", db: Session = Depends(get_db)):
+    if not membre_de(request):
+        return _redirige(request, f"/connexion?suite=/revendication/{ident}")
+    r = _ma_revendication(request, db, ident)
+    return _page(request, "revendication.html", {"r": r, "el": db.get(Element, r.element_id), "etat": etat,
+                                                 "envois_restants": revendications.CODE_ENVOIS - (r.code_envois or 0)})
+
+
+@app.post("/revendication/{ident}")
+async def revendication_action(request: Request, ident: int, db: Session = Depends(get_db)):
+    """Saisir le code reçu, en demander un autre, ou annuler la demande."""
+    r, v = _ma_revendication(request, db, ident), await _formulaire(request)
+    _csrf(request, v)
+    r = db.scalar(select(Revendication).where(Revendication.id == ident).with_for_update(),
+                  execution_options={"populate_existing": True})  # essais comptés un par un
+    el, action, etat, envoi = db.get(Element, r.element_id), v.get("action"), "", None
+    if action == "annuler" and r.statut in revendications.OUVERTES:
+        r.statut, r.justificatif, r.code_empreinte = "annulee", None, None
+        db.commit()
+        return _redirige(request, "/espace")
+    if r.statut != "a_prouver":
+        return _redirige(request, f"/revendication/{r.id}")
+    if action == "renvoyer":
+        if r.code_envois < revendications.CODE_ENVOIS:
+            code, etat = revendications.nouveau_code(r), "renvoye"
+            envoi = BackgroundTask(courriels.envoyer_tout, courriels.revendication_code(r, el.titre, code, SITE_URL))
+    elif action == "verifier":
+        if revendications.code_juste(r, v.get("code", "")):
+            r.statut, r.courriel_verifie_le, r.code_empreinte = "en_attente", revendications.maintenant(), None
+        else:
+            etat = "faux"
+    db.commit()
+    rep = _redirige(request, f"/revendication/{r.id}" + (f"?etat={etat}" if etat else ""))
+    rep.background = envoi or (_envoi_recue(db, r, el) if r.statut == "en_attente" else None)
+    return rep
+
+
+CHAMPS_ETABLISSEMENT = {"adresse": 300, "telephone": 40, "email": 200, "site_web": 500}
+
+
+def _mon_etablissement(request: Request, db: Session, element_id: int) -> Etablissement:
+    e, membre = db.get(Etablissement, element_id), membre_de(request)
+    if not e or not membre or e.membre_sub != membre["sub"]:
+        raise HTTPException(404)
+    return e
+
+
+@app.get("/etablissement/{element_id}")
+def etablissement(request: Request, element_id: int, enregistre: int = 0, db: Session = Depends(get_db)):
+    if not membre_de(request):
+        return _redirige(request, f"/connexion?suite=/etablissement/{element_id}")
+    e = _mon_etablissement(request, db, element_id)
+    return _page(request, "etablissement.html", {"e": e, "el": db.get(Element, element_id), "v": e.infos or {}, "erreurs": [],
+                                                 "enregistre": enregistre, "JOURS": revendications.JOURS})
+
+
+@app.post("/etablissement/{element_id}")
+async def etablissement_envoi(request: Request, element_id: int, db: Session = Depends(get_db)):
+    """Le gestionnaire vérifié publie ses coordonnées et ses horaires, ou renonce à gérer la fiche."""
+    e, v = _mon_etablissement(request, db, element_id), await _formulaire(request)
+    _csrf(request, v)
+    if v.get("action") == "quitter":  # ses informations disparaissent avec lui
+        db.delete(e)
+        db.commit()
+        return _redirige(request, "/espace")
+    infos = {k: v.get(k, "") for k in CHAMPS_ETABLISSEMENT}
+    infos["horaires"] = {j: v.get(j, "") for j in revendications.JOURS if v.get(j)}
+    erreurs = []
+    if any(len(infos[k]) > n for k, n in CHAMPS_ETABLISSEMENT.items()) or any(len(h) > 80 for h in infos["horaires"].values()):
+        erreurs.append("Un des champs est trop long.")
+    if infos["telephone"] and not re.fullmatch(r"\+?[0-9 ().-]{6,40}", infos["telephone"]):
+        erreurs.append("Le numéro de téléphone ne doit contenir que des chiffres, des espaces et le signe +.")
+    if infos["email"] and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+", infos["email"]):
+        erreurs.append("L'adresse e-mail n'est pas valable.")
+    if not _url_ok(infos["site_web"]):
+        erreurs.append("L'adresse du site doit commencer par http:// ou https://.")
+    if erreurs:
+        return _page(request, "etablissement.html", {"e": e, "el": db.get(Element, element_id), "v": infos, "erreurs": erreurs,
+                                                     "enregistre": 0, "JOURS": revendications.JOURS}, 422)
+    e.infos, e.infos_le = {k: x for k, x in infos.items() if x}, revendications.maintenant()
+    db.commit()
+    return _redirige(request, f"/etablissement/{element_id}?enregistre=1")
+
+
+@app.get("/moderation/justificatif/{ident}")
+def justificatif(request: Request, ident: int, db: Session = Depends(get_db)):
+    """Pièce jointe d'une demande en cours : modérateurs seulement, toujours téléchargée, jamais ouverte dans la page."""
+    if not membres.est_moderateur(membre_de(request)):
+        raise HTTPException(403)
+    r = db.get(Revendication, ident)
+    if not r or not r.justificatif:
+        raise HTTPException(404)
+    ext = next(e for _, mime, e in revendications.SIGNATURES if mime == r.justificatif_type)
+    return Response(r.justificatif, media_type=r.justificatif_type, headers={
+        "Content-Disposition": f'attachment; filename="justificatif-{r.id}.{ext}"', "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store"})
+
+
+@app.post("/moderation/revendication/{ident}")
+async def moderer_revendication(request: Request, ident: int, db: Session = Depends(get_db)):
+    v = await _formulaire(request)
+    _moderateur_csrf(request, v.get("csrf", ""))
+    r = db.scalar(select(Revendication).where(Revendication.id == ident).with_for_update(),
+                  execution_options={"populate_existing": True})
+    action, note = v.get("action"), v.get("note", "")[:1000]
+    if not r or r.statut != "en_attente" or action not in ("accepter", "refuser"):
+        raise HTTPException(404)
+    if action == "refuser" and not note:
+        raise HTTPException(422, "Indiquez le motif du refus : il est envoyé au demandeur.")
+    el, envois = db.get(Element, r.element_id), []
+    if action == "accepter":
+        ancien = db.get(Etablissement, el.id)
+        if ancien:  # changement de gestionnaire : les informations de l'ancien ne sont pas reprises
+            envois += courriels.gestion_retiree(ancien, el.titre, SITE_URL, "un autre responsable de l’établissement a été vérifié.")
+            db.delete(ancien)
+            db.flush()
+        db.add(Etablissement(element_id=el.id, membre_sub=r.membre_sub, membre_email=r.membre_email, membre_nom=r.membre_nom,
+                             siret=r.siret, fonction=r.fonction, infos={}))
+    r.statut = "acceptee" if action == "accepter" else "refusee"
+    r.note_moderation, r.traite_le, r.justificatif = note or None, revendications.maintenant(), None
+    db.commit()
+    rep = _redirige(request, "/moderation")
+    if courriels.actif():
+        rep.background = BackgroundTask(courriels.envoyer_tout, envois + courriels.revendication_traitee(r, el.titre, SITE_URL))
+    return rep
+
+
+@app.post("/moderation/etablissement/{element_id}")
+async def retirer_gestion(request: Request, element_id: int, db: Session = Depends(get_db)):
+    v = await _formulaire(request)
+    _moderateur_csrf(request, v.get("csrf", ""))
+    e, motif = db.get(Etablissement, element_id), v.get("note", "")[:1000]
+    if not e:
+        raise HTTPException(404)
+    if not motif:
+        raise HTTPException(422, "Indiquez le motif : il est envoyé au gestionnaire.")
+    envois = courriels.gestion_retiree(e, db.get(Element, element_id).titre, SITE_URL, motif)
+    db.delete(e)
+    db.commit()
+    rep = _redirige(request, "/moderation")
+    if courriels.actif():
+        rep.background = BackgroundTask(courriels.envoyer_tout, envois)
+    return rep
+
+
+@app.get("/mentions-legales")
+def mentions_legales(request: Request):
+    return templates.TemplateResponse(request, "mentions_legales.html", {})
+
+
+@app.get("/confidentialite")
+def confidentialite(request: Request):
+    return templates.TemplateResponse(request, "confidentialite.html", {})
+
+
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
-    return f"User-agent: *\nDisallow: /recherche\nDisallow: /proposer\nDisallow: /mes-propositions\nDisallow: /moderation\nDisallow: /connexion\nSitemap: {SITE_URL}/sitemap.xml\n"
+    return f"User-agent: *\nDisallow: /recherche\nDisallow: /proposer\nDisallow: /mes-propositions\nDisallow: /moderation\nDisallow: /connexion\nDisallow: /revendiquer\nDisallow: /revendication\nDisallow: /etablissement\nSitemap: {SITE_URL}/sitemap.xml\n"
 
 
 @app.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
-    urls = [f"{SITE_URL}/"]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/mentions-legales", f"{SITE_URL}/confidentialite"]
     for g in GROUPES:
         urls.append(f"{SITE_URL}/{g.slug}")
         urls += [f"{SITE_URL}/{g.slug}/{t.slug}" for t in g.types]
@@ -1075,7 +1338,8 @@ def fiche(request: Request, groupe_slug: str, type_slug: str, slug: str, db: Ses
         "groupe": groupe, "type": type_el, "el": el, "vue": vue_fiche(type_slug, el.donnees, el.sous_titre, el.titre),
         "voisins": voisins(db, el), "jsonld": jsonld_fiche(el, groupe, type_el), "seo": seo_fiche(el, type_el),
         "rangements": rangements(db, el), "liens": liens_croises(db, el), "territoire": vue_territoire(db, el),
-        "liens_faits": liens_des_faits(db, el)})
+        "liens_faits": liens_des_faits(db, el), "credits": droits.credits_de(db, el),
+        "etab": db.get(Etablissement, el.id), "revendicable": type_slug in revendications.TYPES, "JOURS": revendications.JOURS})
 
 
 # Relation vue depuis l'autre fiche (propriété Wikidata → libellé inverse)

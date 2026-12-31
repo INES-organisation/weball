@@ -30,7 +30,7 @@
   {%- if it.url and it.titre %}<a href="{{ it.url }}" rel="nofollow noopener" target="_blank">{{ it.titre }}</a>
   {%- elif it.titre %}<strong>{{ it.titre }}</strong>{% endif -%}
 {%- endmacro %}
-{% macro section(s) -%}
+{% macro section(s, credits) -%}
 <section class="fiche-section rendu-{{ s.rendu }}" id="{{ s.ancre }}" aria-labelledby="t-{{ s.ancre }}">
   <h2 id="t-{{ s.ancre }}">{{ s.titre }}</h2>
   {%- if s.rendu == 'texte' %}{{ paragraphes(s.valeur) }}
@@ -40,7 +40,7 @@
   {% for it in s.items %}<blockquote class="citation"><p>{{ it.titre or it.texte }}</p></blockquote>{% endfor %}
   {%- elif s.rendu == 'galerie' and s.ancre == 'galerie' and s.valeur is iterable and s.valeur is not string and s.valeur is images %}
   {%- set moderer = est_moderateur(request) %}
-  <div class="galerie portfolio">{% for x in s.valeur %}<figure><a href="{{ x|grande }}" target="_blank" rel="noopener" data-visionneuse><img src="{{ x|img }}" alt="{{ el.titre }}, photo {{ loop.index }}" loading="lazy" referrerpolicy="no-referrer" onerror="sansImage(this)"></a>
+  <div class="galerie portfolio">{% for x in s.valeur %}<figure><a href="{{ x|grande }}" target="_blank" rel="noopener" data-visionneuse><img src="{{ x|img }}" alt="{{ el.titre }}, photo {{ loop.index }}" loading="lazy" referrerpolicy="no-referrer" onerror="sansImage(this)"></a>{{ credit(credits.get(x)) }}
     {%- if moderer %}<form method="post" action="/fiche/{{ el.id }}/galerie" class="photo-actions"><input type="hidden" name="csrf" value="{{ csrf_de(request) }}"><input type="hidden" name="url" value="{{ x }}"><button name="action" value="principale" title="Choisir comme photo principale">★ Principale</button><button name="action" value="retirer" title="Retirer cette photo de la galerie" onclick="return confirm('Retirer cette photo de la galerie ? Elle ne reviendra pas aux prochains enrichissements.')">✕ Retirer</button></form>{% endif %}</figure>{% endfor %}</div>
   {%- elif s.rendu == 'galerie' and s.valeur is iterable and s.valeur is not string and s.valeur is images %}{{ valeur(s.valeur) }}
   {%- elif s.rendu == 'videos' %}
@@ -65,6 +65,9 @@
   {% for titre, texte in s.complement %}<h3>{{ titre }}</h3>{{ paragraphes(texte) }}{% endfor %}
 </section>
 {%- endmacro %}
+{% macro credit(c) -%}
+{% if c %}<figcaption class="credit">Crédit : {% if c.auteur %}{{ c.auteur|truncate(90, True, '…') }}, {% endif %}{% if c.licence %}{% set licence = {'Public domain': 'domaine public'}.get(c.licence, c.licence) %}{% if c.licence_url %}<a href="{{ c.licence_url }}" rel="license nofollow noopener" target="_blank">{{ licence }}</a>{% else %}{{ licence }}{% endif %}, {% endif %}<a href="{{ c.page }}" rel="nofollow noopener" target="_blank">{{ c.source }}</a></figcaption>{% endif %}
+{%- endmacro %}
 {% block title %}{{ seo.titre }} | Weball{% endblock %}
 {% block description %}{{ seo.description }}{% endblock %}
 {% block og_type %}{{ 'profile' if type.slug == 'personnalite' else 'article' }}{% endblock %}
@@ -80,6 +83,7 @@ function sansImage(img) {
 </script>
 {% set presentation = 'Biographie' if type.slug == 'personnalite' else 'Présentation' %}
 {% set sommaire = [('presentation', presentation)] if el.description else [] %}
+{% if etab and etab.infos %}{% do sommaire.append(('etablissement', "L'établissement")) %}{% endif %}
 {% for s in vue.sections %}{% do sommaire.append((s.ancre, s.titre)) %}{% endfor %}
 {% if territoire %}{% do sommaire.append(('territoire', 'Territoire')) %}{% endif %}
 {% if vue.carte or (territoire and territoire.points) %}{% do sommaire.append(('carte', 'Carte')) %}{% endif %}
@@ -87,9 +91,9 @@ function sansImage(img) {
   <nav class="ariane" aria-label="Fil d'Ariane"><a href="/">Weball</a><a href="/{{ groupe.slug }}">{{ groupe.nom }}</a><a href="/{{ groupe.slug }}/{{ type.slug }}">{{ type.nom_pluriel }}</a><span>{{ el.titre }}</span></nav>
   <article class="fiche">
     <header class="fiche-tete {{ 'sans-image' if not el.image }}">
-      {% if el.image %}<figure class="fiche-visuel {{ 'est-logo' if el.image is logo }}"><img class="fiche-image" src="{{ el.image|img }}" alt="{{ ('Logo de ' if el.image is logo else 'Portrait de ' if type.slug == 'personnalite' else '') ~ el.titre }}" width="330" height="380" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>{% endif %}
+      {% if el.image %}<figure class="fiche-visuel {{ 'est-logo' if el.image is logo }}"><img class="fiche-image" src="{{ el.image|img }}" alt="{{ ('Logo de ' if el.image is logo else 'Portrait de ' if type.slug == 'personnalite' else '') ~ el.titre }}" width="330" height="380" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">{{ credit(credits.get(el.image)) }}</figure>{% endif %}
       <div>
-        <p class="surtitre">{{ type.nom }}{% if vue.statut %} <span class="statut statut-{{ el.donnees.get('statut') }}">{{ vue.statut }}</span>{% endif %}</p>
+        <p class="surtitre">{{ type.nom }}{% if vue.statut %} <span class="statut statut-{{ el.donnees.get('statut') }}">{{ vue.statut }}</span>{% endif %}{% if etab %} <a class="statut verifiee" href="/mentions-legales#classement" title="Vérifiée le {{ etab.verifie_le.date().isoformat()|date_fr }}">✓ Vérifiée par l'établissement</a>{% endif %}</p>
         <h1>{{ el.titre }}</h1>
         {% if el.sous_titre %}<p class="chapo">{{ el.sous_titre }}</p>{% endif %}
         {% set chemins_cats = [] %}{% for g, t, chemins in rangements %}{% for ch in chemins %}{% do chemins_cats.append((g, t, ch)) %}{% endfor %}{% endfor %}
@@ -118,7 +122,20 @@ function sansImage(img) {
         {% if el.description %}
         <section class="fiche-section presentation" id="presentation" aria-label="{{ presentation }}">{{ paragraphes(el.description) }}</section>
         {% endif %}
-        {% for s in vue.sections %}{{ section(s) }}{% endfor %}
+        {% if etab and etab.infos %}{% set i = etab.infos %}
+        <section class="fiche-section etablissement" id="etablissement" aria-labelledby="t-etablissement">
+          <h2 id="t-etablissement">Informations fournies par l'établissement</h2>
+          <dl class="coordonnees">
+            {% if i.adresse %}<div><dt>Adresse</dt><dd>{% for l in i.adresse.splitlines() %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}
+            {% if i.telephone %}<div><dt>Téléphone</dt><dd><a href="tel:{{ i.telephone|replace(' ', '') }}">{{ i.telephone }}</a></dd></div>{% endif %}
+            {% if i.email %}<div><dt>E-mail</dt><dd><a href="mailto:{{ i.email }}">{{ i.email }}</a></dd></div>{% endif %}
+            {% if i.site_web %}<div><dt>Site web</dt><dd><a href="{{ i.site_web }}" rel="nofollow ugc noopener" target="_blank">{{ i.site_web|domaine }}</a></dd></div>{% endif %}
+          </dl>
+          {% if i.horaires %}<table class="horaires-fiche"><caption>Horaires</caption>{% for j in JOURS if i.horaires[j] %}<tr><th scope="row">{{ j|capitalize }}</th><td>{{ i.horaires[j] }}</td></tr>{% endfor %}</table>{% endif %}
+          <p class="detail">Mis à jour par l'établissement le {{ etab.infos_le.date().isoformat()|date_fr }}. Weball ne modifie pas ces informations.</p>
+        </section>
+        {% endif %}
+        {% for s in vue.sections %}{{ section(s, credits) }}{% endfor %}
         {% if territoire %}{% include "_territoire.html" %}{% endif %}
         {% if territoire and territoire.points %}
         <section class="fiche-section" id="carte" aria-labelledby="t-carte">
@@ -173,6 +190,21 @@ function sansImage(img) {
           {%- endif %}
           <p><a href="/proposer?fiche={{ el.id }}" rel="nofollow">Proposer une correction</a></p>
         </section>
+        {% if revendicable %}{% set moi = membre_de(request) %}
+        <section class="encadre votre-etablissement">
+          {% if etab and moi and moi.sub == etab.membre_sub %}
+          <h2>Vous gérez cette fiche</h2>
+          <p><a class="bouton principal" href="/etablissement/{{ el.id }}">Modifier mes informations</a></p>
+          {% elif etab %}
+          <h2>Votre établissement ?</h2>
+          <p>Cette fiche a déjà un gestionnaire. <a href="/revendiquer/{{ el.id }}" rel="nofollow">Signaler un changement</a></p>
+          {% else %}
+          <h2>Votre établissement ?</h2>
+          <p>Ajoutez gratuitement vos coordonnées et vos horaires, après vérification.</p>
+          <p><a class="bouton" href="/revendiquer/{{ el.id }}" rel="nofollow">Gérer cette fiche</a></p>
+          {% endif %}
+        </section>
+        {% endif %}
         {% if liens %}
         <section class="encadre liens-croises">
           <h2>Liée à</h2>
@@ -183,7 +215,7 @@ function sansImage(img) {
     </div>
     <p class="maj">Fiche mise à jour le {{ el.modifie_le.strftime('%d/%m/%Y') if el.modifie_le }}{% if (el.donnees or {}).get('wikidata_id') %} · données <a href="https://www.wikidata.org/wiki/{{ el.donnees.wikidata_id }}" rel="nofollow noopener" target="_blank">Wikidata {{ el.donnees.wikidata_id }}</a>{% endif %}</p>
   </article>
-  <dialog class="visionneuse" aria-label="Photo en grand"><button class="v-fermer" aria-label="Fermer">✕</button><button class="v-prec" aria-label="Photo précédente">‹</button><img alt=""><button class="v-suiv" aria-label="Photo suivante">›</button><p class="v-compte"></p></dialog>
+  <dialog class="visionneuse" aria-label="Photo en grand"><button class="v-fermer" aria-label="Fermer">✕</button><button class="v-prec" aria-label="Photo précédente">‹</button><img alt=""><button class="v-suiv" aria-label="Photo suivante">›</button><p class="v-credit"></p><p class="v-compte"></p></dialog>
   <script>
   // Visionneuse : clic sur une photo de la galerie → en grand, flèches ← → et Échap
   (() => {
@@ -192,6 +224,7 @@ function sansImage(img) {
     let i = 0;
     const montrer = n => { const l = liens(); if (!l.length) return; i = (n + l.length) % l.length;
       d.querySelector('img').src = l[i].href; d.querySelector('img').alt = l[i].querySelector('img').alt;
+      d.querySelector('.v-credit').innerHTML = l[i].parentNode.querySelector('.credit')?.innerHTML || '';
       d.querySelector('.v-compte').textContent = (i + 1) + ' / ' + l.length; };
     document.addEventListener('click', e => { const a = e.target.closest('a[data-visionneuse]'); if (!a) return;
       e.preventDefault(); montrer(liens().indexOf(a)); d.showModal(); });
