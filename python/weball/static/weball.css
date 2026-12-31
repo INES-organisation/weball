@@ -492,9 +492,11 @@ sup.renvoi a { text-decoration: none; color: var(--accent, #1c7ed6); }
   .avec-lateral { padding-left: var(--lateral); transition: padding-left .22s ease-out; }
   .avec-lateral .entete { margin-left: calc(-1 * var(--lateral)); padding-left: .65rem; padding-right: 1.5rem; transition: margin-left .22s ease-out; }
   /* Réduite, elle se déplie au survol par-dessus la page */
-  .lateral-reduite .lateral:hover, .lateral-reduite .lateral:has(:focus-visible) { width: 14.5rem; box-shadow: 8px 0 28px -14px rgb(20 33 61 / .45); }
-  .lateral-reduite .lateral:not(:hover, :has(:focus-visible)) { scrollbar-width: none; }
-  .lateral-reduite .lateral:not(:hover, :has(:focus-visible)) :is(p, a span) { opacity: 0; }
+  .lateral-reduite .lateral { scrollbar-width: none; }
+  .lateral-reduite .lateral :is(p, a span) { opacity: 0; }
+  .lateral-reduite .lateral:hover, .lateral-reduite .lateral:focus-within { width: 14.5rem; box-shadow: 8px 0 28px -14px rgb(20 33 61 / .45); scrollbar-width: thin; }
+  /* Règle positive : Safari ne réévaluait pas :not(:hover, :has(…)) et les noms restaient invisibles au survol */
+  .lateral-reduite .lateral:hover :is(p, a span), .lateral-reduite .lateral:focus-within :is(p, a span) { opacity: 1; }
 }
 @media (max-width: 1099px) {
   .lateral { width: min(19rem, 86vw); transform: translateX(-100%); visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; }

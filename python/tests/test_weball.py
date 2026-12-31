@@ -858,3 +858,36 @@ def test_vitrine_accueil_et_groupes():
     assert all(f'href="/{g.slug}/{t.slug}"' in colonne and f'id="{t.slug}"' in icones for g in main.GROUPES for t in g.types)
     assert all(f'href="/{g.slug}"' not in colonne for g in main.GROUPES)
     assert "<h1>Localités" in client.get("/classeur/localite").text  # le menu ne doit pas écraser les variables des pages
+
+
+def test_import_retire_ce_que_ines_retire(monkeypatch):
+    """Un fait retiré dans INES quitte la fiche ; une panne ou une charge partielle n'efface rien."""
+    monkeypatch.setattr(main, "API_TOKEN", "jeton-test")
+    client, Session = _client()
+    faits = {"date_creation": "1918", "siege": "France", "pays": "France", "secteur": "aviation"}
+    f = {"qid": "Q2723467", "title": "Aéropostale", "type_slug": "autorite", "faits": faits,
+         "presse_internationale": [{"titre": "Mode", "url": "https://wwd.com/x", "source": "wwd.com"}]}
+
+    def importer(**plus):
+        assert client.post("/api/fiches/import", json={**f, **plus}, headers={"Authorization": "Bearer jeton-test"}).status_code == 200
+        with Session() as db:
+            return dict(db.scalar(select(Element).where(Element.slug == "aeropostale")).donnees)
+
+    ident = importer() and client.get("/api/fiches.json").json()["fiches"][0]["id"]
+    sans_siege = {k: v for k, v in faits.items() if k != "siege"}
+    # Pannes et charges partielles : rien ne disparaît
+    assert importer(faits={}).get("ville") == "France"
+    assert importer(faits={"pays": "France"}).get("ville") == "France"  # trois faits sur quatre d'un coup
+    assert importer(qid=None, faits=sans_siege, weball_element_id=ident).get("ville") == "France"
+    g = {k: v for k, v in f.items() if k != "presse_internationale"}
+    client.post("/api/fiches/import", json=g, headers={"Authorization": "Bearer jeton-test"})
+    assert importer(presse_internationale=[]).get("actualites")
+    # Vrai retrait
+    d = importer(faits=sans_siege, presse_internationale=None)
+    assert "ville" not in d and "actualites" not in d and d["pays"] == "France" and d["date_creation_org"] == "1918"
+    # Fiche venue d'ailleurs (membre) : ses champs restent
+    with Session() as db:
+        el = db.scalar(select(Element).where(Element.slug == "aeropostale"))
+        el.source_table, el.donnees = "membres", {**el.donnees, "ville": "Toulouse"}
+        db.commit()
+    assert importer(faits=sans_siege)["ville"] == "Toulouse"
