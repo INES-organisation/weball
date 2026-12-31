@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Gérer la fiche « {{ el.titre }} » · Weball{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block contenu %}
+<div class="page page-etroite">
+  <header class="tete-page" style="--c: var(--accent)">
+    <p class="surtitre">Votre établissement</p>
+    <h1>Gérer la fiche « {{ el.titre }} »</h1>
+    <p class="chapo">C'est gratuit. Après vérification, vous pourrez publier vos coordonnées et vos horaires sur la fiche. Le texte de la fiche et son classement restent ceux de Weball.</p>
+  </header>
+  {% if deja %}<p class="info">Cette fiche a déjà un gestionnaire. Vous pouvez faire une demande : il en sera informé, et un modérateur décidera.</p>{% endif %}
+  {% if erreurs %}<div class="alerte" role="alert"><ul>{% for e in erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form class="formulaire" method="post" action="/revendiquer/{{ el.id }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>SIRET de l'établissement <small>(14 chiffres, comparé au registre public des entreprises)</small>
+      <input name="siret" required inputmode="numeric" maxlength="20" autocomplete="off" value="{{ v.siret or '' }}"></label>
+    <label>Votre fonction <small>(gérante, responsable de la communication…)</small>
+      <input name="fonction" required minlength="2" maxlength="120" autocomplete="organization-title" value="{{ v.fonction or '' }}"></label>
+    <fieldset class="choix-preuve">
+      <legend>Votre preuve</legend>
+      {% if domaine %}
+      <label class="choix"><input type="radio" name="preuve" value="courriel" required {{ 'checked' if v.preuve != 'justificatif' }}> <span>Un code reçu à une adresse <b>@{{ domaine }}</b> <small>Le plus rapide : c'est le domaine du site officiel de la fiche.</small></span></label>
+      <label class="detail-preuve">Adresse e-mail de l'établissement
+        <input name="courriel_pro" type="email" maxlength="254" placeholder="contact@{{ domaine }}" value="{{ v.courriel_pro or '' }}"></label>
+      {% endif %}
+      <label class="choix"><input type="radio" name="preuve" value="justificatif" required {{ 'checked' if v.preuve == 'justificatif' or not domaine }}> <span>Un justificatif <small>Avis de situation Sirene ou extrait Kbis de moins de trois mois. PDF, JPG ou PNG, 5 Mo au plus. N'envoyez pas de pièce d'identité.</small></span></label>
+      <label class="detail-preuve">Fichier
+        <input name="justificatif" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+    </fieldset>
+    <label>Un mot pour le modérateur <small>(facultatif)</small>
+      <textarea name="message" rows="3" maxlength="1000">{{ v.message or '' }}</textarea></label>
+    <label class="choix"><input type="checkbox" name="habilite" value="oui" required {{ 'checked' if v.habilite == 'oui' }}> <span>Je suis habilité à représenter cet établissement.</span></label>
+    <p><button class="bouton principal" type="submit">Envoyer ma demande</button></p>
+    <p class="detail">Votre nom, votre fonction et votre SIRET ne sont pas affichés sur la fiche. Le justificatif est effacé dès que la demande est traitée. <a href="/confidentialite#fiches">Vos données</a></p>
+  </form>
+</div>
+{% endblock %}

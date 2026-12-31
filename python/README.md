@@ -30,6 +30,13 @@ Le site PHP à la racine du dépôt reste en place jusqu'à la bascule.
   acceptent ou refusent sur `/moderation` ; accepter publie la fiche ou applique la correction. Le nom
   et l'e-mail du membre restent dans la table `proposition` et ne s'affichent qu'aux modérateurs.
 
+- Revendication gratuite d'une fiche par son établissement : `/revendiquer/{id}` (SIRET comparé au registre public,
+  code envoyé à une adresse du site officiel ou justificatif), relecture dans `/moderation`, puis
+  `/etablissement/{id}` pour publier coordonnées et horaires. Ces informations vivent dans la table `etablissement`,
+  qu'INES n'écrase jamais (`weball/revendications.py`).
+- Droits des sources (`weball/droits.py`) : aucun résultat de moteur de recherche gardé, données YouTube effacées
+  après 28 jours sans rafraîchissement, auteur et licence des photos Commons affichés. Une fois, après la mise en
+  ligne et une sauvegarde de la base : `python -m tools.mettre_en_regle`, puis avec `--appliquer`.
 - Publication directe depuis INES : `POST /api/fiches/import` (jeton `WEBALL_API_TOKEN`, le même dans le
   `.env.production` d'INES). Un Item recherché par son nom et validé dans INES /admin/items crée la fiche,
   ou complète celle qui existe (même élément Wikidata, ou même nom et type) sans écraser ses textes. Les

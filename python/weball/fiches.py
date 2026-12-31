@@ -464,14 +464,14 @@ VUES = {"personnalite": vue_personnalite, "autorite": vue_autorite}
 CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire",
                  # Tenue interne de la fiche : affichée à part par le gabarit (historique, désaccords) ou jamais
                  "faits_ines", "photos_retirees", "image_choisie", "historique_veille", "veille_le", "veille_erreur",
-                 "contradictions"}
+                 "contradictions", "youtube_le"}
 
 
 def vue_fiche(type_slug: str, donnees: dict, sous_titre: str | None = None, titre: str | None = None) -> VueFiche:
     d = {**(donnees or {}), "_sous_titre": sous_titre}
     pris = set(CHAMPS_CACHES)
     vue = VUES.get(type_slug, vue_generique)(d, pris)
-    # Veille web publiée par INES (Brave) : actualités, vidéos, pages de référence, pour tous les types
+    # Publié par INES : presse, chaîne YouTube officielle, bases de référence, pour tous les types
     if isinstance(d.get("biographie_sources"), list):
         d["biographie_sources"] = sources_lisibles(d["biographie_sources"])
     if isinstance(d.get("sources_enquete"), list):

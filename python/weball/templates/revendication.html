@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Ma demande : {{ el.titre }} · Weball{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block contenu %}
+<div class="page page-etroite">
+  <header class="tete-page" style="--c: var(--accent)">
+    <p class="surtitre">Demande de gestion de fiche</p>
+    <h1>{{ el.titre }}</h1>
+  </header>
+  {% if r.statut == 'a_prouver' %}
+  {% if etat == 'faux' %}<div class="alerte" role="alert"><p>Ce code n'est pas le bon, ou il a expiré. Vérifiez votre saisie ou demandez un autre code.</p></div>{% endif %}
+  {% if etat == 'renvoye' %}<p class="info" role="status">Un nouveau code vient de partir.</p>{% endif %}
+  <p class="chapo">Un code à six chiffres a été envoyé à <b>{{ r.courriel_pro }}</b>. Il est valable 30 minutes.</p>
+  <form class="formulaire" method="post" action="/revendication/{{ r.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Code reçu <input class="saisie-code" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+    <p class="boutons"><button class="bouton principal" name="action" value="verifier">Valider le code</button></p>
+  </form>
+  <form class="boutons" method="post" action="/revendication/{{ r.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if envois_restants > 0 %}<button class="bouton" name="action" value="renvoyer">Envoyer un autre code</button>{% endif %}
+    <button class="bouton" name="action" value="annuler">Annuler ma demande</button>
+  </form>
+  <p class="detail">Rien reçu ? Regardez dans les courriers indésirables. Vous pouvez aussi annuler cette demande et en faire une autre avec un justificatif.</p>
+  {% elif r.statut == 'en_attente' %}
+  <p class="chapo">Votre demande est en cours de relecture. Un modérateur la vérifie, puis vous recevrez un e-mail.</p>
+  <form method="post" action="/revendication/{{ r.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bouton" name="action" value="annuler">Annuler ma demande</button></form>
+  {% elif r.statut == 'acceptee' %}
+  <p class="chapo">Votre demande est acceptée.</p>
+  <p><a class="bouton principal" href="/etablissement/{{ el.id }}">Compléter ma fiche</a></p>
+  {% elif r.statut == 'refusee' %}
+  <p class="chapo">Votre demande n'a pas été acceptée.</p>
+  <p>Motif : {{ r.note_moderation }}</p>
+  <p><a class="bouton principal" href="/revendiquer/{{ el.id }}">Refaire une demande</a></p>
+  {% else %}<p class="chapo">Cette demande a été annulée.</p>{% endif %}
+  <p><a href="{{ url_fiche(el) }}">Revenir à la fiche</a></p>
+</div>
+{% endblock %}

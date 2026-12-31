@@ -3,8 +3,33 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block contenu %}
 <div class="page page-etroite">
-  <header class="tete-page" style="--c: var(--accent)"><p class="surtitre">Équipe Weball</p><h1>Propositions à relire</h1></header>
+  <header class="tete-page" style="--c: var(--accent)"><p class="surtitre">Équipe Weball</p><h1>À relire</h1></header>
   <nav class="rubriques" aria-label="Statut">{% for s, nom in [('en_attente', 'En attente'), ('acceptee', 'Acceptées'), ('refusee', 'Refusées')] %}<a href="?statut={{ s }}" {% if s == statut %}aria-current="true"{% endif %}>{{ nom }}</a>{% endfor %}</nav>
+  {% if demandes %}<h2>Fiches à attribuer à un établissement</h2>{% endif %}
+  {% for r in demandes %}{% set cible = elements[r.element_id] %}{% set reg = r.registre %}
+  <article class="proposition">
+    <p class="surtitre">Demande de gestion{% if r.statut == 'en_attente' and r.element_id in deja %} · <strong>fiche déjà gérée par {{ deja[r.element_id].membre_email }}</strong>{% endif %}</p>
+    <h2><a href="{{ url_fiche(cible) }}">{{ cible.titre }}</a></h2>
+    <dl class="demande">
+      <dt>Demandeur</dt><dd>{{ r.membre_nom or '?' }} ({{ r.membre_email }}), {{ r.fonction }}</dd>
+      <dt>SIRET</dt><dd><a href="https://annuaire-entreprises.data.gouv.fr/etablissement/{{ r.siret }}" rel="nofollow noopener noreferrer" target="_blank">{{ r.siret }}</a></dd>
+      <dt>Registre public</dt><dd>{% if reg %}{{ reg.denomination }}{% if reg.enseignes %} ({{ reg.enseignes|join(', ') }}){% endif %}, {{ reg.adresse }}{% if not reg.ouvert %} <strong class="attention">Établissement fermé</strong>{% endif %}{% elif reg is none %}Registre injoignable au moment de la demande : ouvrez le lien du SIRET.{% else %}<strong class="attention">SIRET absent du registre public</strong>{% endif %}</dd>
+      <dt>Site de la fiche</dt><dd>{% set site = (cible.donnees or {}).get('site_web') %}{% if site %}<a href="{{ site }}" rel="nofollow noopener noreferrer" target="_blank">{{ site }}</a>{% else %}Aucun{% endif %}</dd>
+      <dt>Preuve</dt><dd>{% if r.preuve == 'courriel' %}Code reçu à {{ r.courriel_pro }}{% elif r.statut == 'en_attente' %}<a href="/moderation/justificatif/{{ r.id }}">Télécharger le justificatif</a>{% else %}Justificatif, effacé après la décision{% endif %}</dd>
+      {% if r.message %}<dt>Message</dt><dd>{{ r.message }}</dd>{% endif %}
+    </dl>
+    <p><small>Demandée le {{ r.cree_le.strftime('%d/%m/%Y à %H:%M') }} UTC</small></p>
+    {% if r.statut == 'en_attente' %}
+    <form class="formulaire en-ligne" method="post" action="/moderation/revendication/{{ r.id }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="note" maxlength="1000" placeholder="Motif, obligatoire pour refuser" aria-label="Motif, obligatoire pour refuser">
+      <button class="bouton principal" name="action" value="accepter">Accepter</button>
+      <button class="bouton" name="action" value="refuser" onclick="this.form.note.required = true">Refuser</button>
+    </form>
+    {% elif r.note_moderation %}<p class="note">{{ r.note_moderation }}</p>{% endif %}
+  </article>
+  {% endfor %}
+  {% if demandes %}<h2>Propositions</h2>{% endif %}
   {% for p in props %}{% set g, t = types[p.type_slug] %}{% set cible = elements.get(p.element_id) %}
   <article class="proposition">
     <p class="surtitre">{{ g.nom }} › {{ t.nom }}{% if p.categorie_slug %} › {{ noms_cat.get((p.type_slug, p.categorie_slug), p.categorie_slug) }}{% endif %}
@@ -23,6 +48,13 @@
     </form>
     {% elif p.note_moderation %}<p class="note">{{ p.note_moderation }}</p>{% endif %}
   </article>
-  {% else %}<div class="vide-message"><p>Rien à relire.</p></div>{% endfor %}
+  {% else %}<div class="vide-message"><p>{{ 'Aucune proposition à relire.' if statut == 'en_attente' else 'Aucune proposition.' }}</p></div>{% endfor %}
+  {% if gerees %}
+  <h2>Fiches gérées par leur établissement ({{ gerees|length }})</h2>
+  {% for e in gerees %}<details class="proposition"><summary><a href="{{ url_fiche(elements[e.element_id]) }}">{{ elements[e.element_id].titre }}</a> · {{ e.membre_email }}, {{ e.fonction }}</summary>
+    <form class="formulaire en-ligne" method="post" action="/moderation/etablissement/{{ e.element_id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="note" required maxlength="1000" placeholder="Motif, envoyé au gestionnaire" aria-label="Motif, envoyé au gestionnaire">
+      <button class="bouton">Retirer la gestion</button></form></details>{% endfor %}
+  {% endif %}
 </div>
 {% endblock %}

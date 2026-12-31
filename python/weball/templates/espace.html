@@ -20,6 +20,13 @@
       <a class="bouton" href="{{ INES_URL }}/settings" rel="noopener">Mon compte WAO</a>
       {% if moderateur %}<a class="bouton" href="/admin">Administration</a>{% endif %}</p>
     <div class="panneaux">
+      {% if gerees or demandes %}
+      <section class="panneau">
+        <h2>Mes établissements</h2>
+        <ul>{% for e in gerees %}<li><a href="/etablissement/{{ e.element_id }}">{{ elements[e.element_id].titre }}</a> <span class="statut statut-acceptee">Vérifiée</span></li>{% endfor %}
+        {% for d in demandes %}<li><a href="/revendication/{{ d.id }}">{{ elements[d.element_id].titre }}</a> <span class="statut statut-{{ d.statut }}">{{ {'a_prouver': 'Code à saisir', 'en_attente': 'En relecture', 'refusee': 'Refusée'}[d.statut] }}</span></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
       <section class="panneau">
         <h2>Mes dernières propositions</h2>
         {% if props %}<ul>{% for p in props %}<li><span>{% if p.statut == 'acceptee' and p.element_id in elements %}<a href="{{ url_fiche(elements[p.element_id]) }}">{{ p.titre }}</a>{% else %}{{ p.titre }}{% endif %}</span>

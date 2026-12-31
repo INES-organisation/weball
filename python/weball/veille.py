@@ -26,7 +26,8 @@ NON_FAITS = {"sources", "relations", "actualites", "videos", "liens_web", "galer
              "image_choisie", "sources_enquete", "faits_sources", "biographie_sources", "site_officiel_pages",
              "publications_scientifiques", "reseaux_sociaux", "comite_direction", "contradictions",
              "historique_veille", "veille_le", "faits_ines", "wikidata_id", "wikipedia_url", "registre_officiel", "biographie",
-             "territoire", "latitude", "longitude"}
+             "territoire", "latitude", "longitude",
+             "chaine_youtube", "youtube_le"}  # YouTube : pas gardé au-delà de 30 jours (droits.py)
 
 
 def maintenant() -> str:
@@ -99,7 +100,9 @@ async def un_tour() -> dict | None:
 
 
 async def boucle() -> None:
+    from . import droits
     while True:
+        await asyncio.to_thread(droits.entretien)
         await asyncio.sleep(INTERVALLE)
         try:
             await un_tour()

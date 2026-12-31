@@ -3,7 +3,7 @@ import os
 from datetime import UTC, datetime
 
 
-from sqlalchemy import (JSON, Column, DateTime, ForeignKey, Integer, String, Table, Text,
+from sqlalchemy import (JSON, Column, DateTime, ForeignKey, Integer, LargeBinary, String, Table, Text,
                         UniqueConstraint, create_engine)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -109,6 +109,62 @@ class Proposition(Base):
     note_moderation: Mapped[str | None] = mapped_column(Text)
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=_maintenant)
     traite_le: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class Revendication(Base):
+    """Demande d'un établissement pour gérer sa fiche : preuve, puis relecture par un modérateur (revendications.py)."""
+    __tablename__ = "revendication"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    element_id: Mapped[int] = mapped_column(ForeignKey("element.id", ondelete="CASCADE"), index=True)
+    # Identité INES du membre : jamais affichée publiquement.
+    membre_sub: Mapped[str] = mapped_column(String(64), index=True)
+    membre_email: Mapped[str] = mapped_column(String(320))
+    membre_nom: Mapped[str | None] = mapped_column(String(200))
+    siret: Mapped[str] = mapped_column(String(14))
+    fonction: Mapped[str] = mapped_column(String(120))
+    message: Mapped[str | None] = mapped_column(Text)
+    registre: Mapped[dict | None] = mapped_column(JSON)  # ce que dit le registre public pour ce SIRET
+    preuve: Mapped[str] = mapped_column(String(20))  # courriel | justificatif
+    courriel_pro: Mapped[str | None] = mapped_column(String(320))
+    courriel_verifie_le: Mapped[datetime | None] = mapped_column(DateTime)
+    code_empreinte: Mapped[str | None] = mapped_column(String(64))
+    code_expire: Mapped[datetime | None] = mapped_column(DateTime)
+    code_essais: Mapped[int] = mapped_column(Integer, default=0)
+    code_envois: Mapped[int] = mapped_column(Integer, default=0)
+    justificatif: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)  # effacé dès la décision
+    justificatif_type: Mapped[str | None] = mapped_column(String(40))
+    # a_prouver | en_attente | acceptee | refusee | annulee
+    statut: Mapped[str] = mapped_column(String(20), default="a_prouver", index=True)
+    note_moderation: Mapped[str | None] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=_maintenant)
+    traite_le: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class Etablissement(Base):
+    """Gestionnaire vérifié d'une fiche et ce qu'il y publie. Rangé à part de `element` : INES ne l'écrase jamais."""
+    __tablename__ = "etablissement"
+
+    element_id: Mapped[int] = mapped_column(ForeignKey("element.id", ondelete="CASCADE"), primary_key=True)
+    membre_sub: Mapped[str] = mapped_column(String(64), index=True)
+    membre_email: Mapped[str] = mapped_column(String(320))
+    membre_nom: Mapped[str | None] = mapped_column(String(200))
+    siret: Mapped[str] = mapped_column(String(14))
+    fonction: Mapped[str] = mapped_column(String(120))
+    verifie_le: Mapped[datetime] = mapped_column(DateTime, default=_maintenant)
+    infos: Mapped[dict] = mapped_column(JSON, default=dict)  # adresse, telephone, email, site_web, horaires
+    infos_le: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class CreditPhoto(Base):
+    """Auteur et licence d'une photo de Wikimedia Commons (droits.py), par nom de fichier."""
+    __tablename__ = "credit_photo"
+
+    fichier: Mapped[str] = mapped_column(String(255), primary_key=True)
+    auteur: Mapped[str | None] = mapped_column(String(300))
+    licence: Mapped[str | None] = mapped_column(String(120))
+    licence_url: Mapped[str | None] = mapped_column(String(300))
+    lu_le: Mapped[datetime] = mapped_column(DateTime, default=_maintenant)
 
 
 def make_session_factory(url: str = DATABASE_URL):
