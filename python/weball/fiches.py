@@ -461,7 +461,7 @@ def vue_generique(d: dict, pris: set) -> VueFiche:
 
 
 VUES = {"personnalite": vue_personnalite, "autorite": vue_autorite}
-CHAMPS_CACHES = {"resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire"}
+CHAMPS_CACHES = {"faits_ines", "resume", "statut", "_sous_titre", "wikidata_id", "relations", "territoire"}
 
 
 def vue_fiche(type_slug: str, donnees: dict, sous_titre: str | None = None, titre: str | None = None) -> VueFiche:

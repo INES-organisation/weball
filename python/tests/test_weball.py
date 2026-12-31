@@ -885,6 +885,15 @@ def test_import_retire_ce_que_ines_retire(monkeypatch):
     # Vrai retrait
     d = importer(faits=sans_siege, presse_internationale=None)
     assert "ville" not in d and "actualites" not in d and d["pays"] == "France" and d["date_creation_org"] == "1918"
+    # Un fait qu'INES n'a jamais envoyé (ancienne enquête), ou qui vient de l'enquête web, reste sur la fiche
+    with Session() as db:
+        el = db.scalar(select(Element).where(Element.slug == "aeropostale"))
+        el.donnees = {**el.donnees, "nom_officiel": "Compagnie générale aéropostale"}
+        db.commit()
+    assert importer(faits=sans_siege)["nom_officiel"] and importer(faits=sans_siege)["nom_officiel"]
+    importer(faits={**sans_siege, "surnom": "La Ligne"}, faits_sources={"surnom": [1]})
+    assert importer(faits=sans_siege)["surnom"] == "La Ligne"
+    assert "faits_ines" not in client.get("/classeur/autorite/aeropostale").text
     # Fiche venue d'ailleurs (membre) : ses champs restent
     with Session() as db:
         el = db.scalar(select(Element).where(Element.slug == "aeropostale"))
