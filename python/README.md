@@ -91,4 +91,7 @@ Tests : `pytest -q`
    puis ajouter au `.env` `INES_OIDC_CLIENT_ID=weball`, `INES_OIDC_CLIENT_SECRET=…`, `WEBALL_SECRET=` (au moins
    32 caractères aléatoires, pour signer les sessions) et `WEBALL_MODERATEURS=` (identifiants INES séparés par
    des virgules). Sans ces variables, il n'y a pas de connexion et `/connexion` répond 503.
-6. Vérifier `https://weball.weballone.com/` puis `/sitemap.xml`, et déclarer le sitemap dans Google Search Console.
+6. E-mails de service (proposition reçue, acceptée, refusée) : INES les envoie avec Brevo, comme pour DIGITA. Ajouter au
+   `.env` `INES_API_KEY=` (clé créée dans INES par un administrateur) et, si besoin, `MAIL_FROM=` (expéditeur validé dans
+   Brevo) et `WEBALL_MODERATION_EMAIL=` (adresses alertées). Sans clé, aucun e-mail ne part.
+7. Vérifier `https://weball.weballone.com/` puis `/sitemap.xml`, et déclarer le sitemap dans Google Search Console.

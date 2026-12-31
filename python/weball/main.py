@@ -10,6 +10,7 @@ import os
 import re
 
 import httpx
+from starlette.background import BackgroundTask
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -20,7 +21,7 @@ from slugify import slugify
 from sqlalchemy import String, delete, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import arbre, completude, ines, membres, veille, vitrine
+from . import arbre, completude, courriels, ines, membres, veille, vitrine
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
 from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
@@ -813,13 +814,17 @@ async def proposer_envoi(request: Request, db: Session = Depends(get_db)):
         erreurs.append(f"Vous avez déjà {MAX_EN_ATTENTE} propositions en attente : merci d'attendre leur validation.")
     if erreurs:
         return _page(request, "proposer.html", {"choix": _choix_types(), "v": v, "el": el, "erreurs": erreurs}, 422)
-    db.add(Proposition(type_slug=type_slug, categorie_slug=v.get("categorie") or None, element_id=el.id if el else None,
-                       titre=v["titre"], sous_titre=v.get("sous_titre") or None, description=v["description"],
-                       image=v.get("image") or None, site_web=v.get("site_web") or None,
-                       wikipedia_url=v.get("wikipedia_url") or None, auteur_sub=membre["sub"],
-                       auteur_email=membre["email"], auteur_nom=membre.get("nom")))
+    p = Proposition(type_slug=type_slug, categorie_slug=v.get("categorie") or None, element_id=el.id if el else None,
+                    titre=v["titre"], sous_titre=v.get("sous_titre") or None, description=v["description"],
+                    image=v.get("image") or None, site_web=v.get("site_web") or None,
+                    wikipedia_url=v.get("wikipedia_url") or None, auteur_sub=membre["sub"],
+                    auteur_email=membre["email"], auteur_nom=membre.get("nom"))
+    db.add(p)
     db.commit()
-    return _redirige(request, "/mes-propositions?merci=1")
+    r = _redirige(request, "/mes-propositions?merci=1")
+    if courriels.actif():  # après la réponse : la page n'attend pas l'envoi
+        r.background = BackgroundTask(courriels.envoyer_tout, courriels.proposition_recue(p, SITE_URL))
+    return r
 
 
 @app.get("/mes-propositions")
@@ -891,13 +896,16 @@ async def moderer(request: Request, prop_id: int, db: Session = Depends(get_db))
     p = db.get(Proposition, prop_id)
     if not p or p.statut != "en_attente" or v.get("action") not in ("accepter", "refuser"):
         raise HTTPException(404)
-    if v["action"] == "accepter":
-        publier(db, p)
+    el = publier(db, p) if v["action"] == "accepter" else None
     p.statut = "acceptee" if v["action"] == "accepter" else "refusee"
     p.note_moderation = v.get("note") or None
     p.traite_le = datetime.now(UTC).replace(tzinfo=None)
     db.commit()
-    return _redirige(request, "/moderation")
+    r = _redirige(request, "/moderation")
+    if courriels.actif():
+        r.background = BackgroundTask(courriels.envoyer_tout,
+                                      courriels.proposition_traitee(p, SITE_URL, url_fiche(el) if el else None))
+    return r
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)

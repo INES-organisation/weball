@@ -912,3 +912,47 @@ def test_tenue_interne_jamais_affichee():
         db.commit()
     page = client.get("/classeur/personnalite/x").text
     assert not any(m in page for m in ("retiree.jpg", "Image choisie", "panne-interne", "desaccord-interne", "Faits ines"))
+
+
+def test_courriels_des_propositions(monkeypatch):
+    """E-mails envoyés par INES (Brevo) : rien sans clé ; reçue, acceptée, refusée ; un échec ne bloque rien."""
+    from types import SimpleNamespace
+    import httpx
+    from weball import courriels
+    from weball.db import Proposition
+    envois = []
+
+    def post(url, json, headers, timeout):
+        envois.append((url, json, headers))
+        return httpx.Response(200, request=httpx.Request("POST", url))
+    monkeypatch.setattr(courriels.httpx, "post", post)
+    p = SimpleNamespace(titre="<b>Ada</b>", element_id=None, auteur_email="ada@exemple.fr", statut="refusee", note_moderation="Source ?")
+    monkeypatch.delenv("INES_API_KEY", raising=False)
+    courriels.envoyer_tout(courriels.proposition_recue(p, "https://w"))
+    assert not envois
+    monkeypatch.setenv("INES_API_KEY", "cle-test")
+    monkeypatch.setenv("WEBALL_MODERATION_EMAIL", "modo@exemple.fr")
+    courriels.envoyer_tout(courriels.proposition_recue(p, "https://w") + courriels.proposition_traitee(p, "https://w", None))
+    assert [e[1]["to"] for e in envois] == ["ada@exemple.fr", "modo@exemple.fr", "ada@exemple.fr"]
+    assert all(e[1]["site"] == "weball" and "<b>" not in e[1]["html"] and "from_address" not in e[1] for e in envois)
+    assert envois[0][0].endswith("/api/v1/emails/transactional") and envois[0][2]["Authorization"] == "Bearer cle-test"
+    assert "Source ?" in envois[2][1]["html"]
+
+    # Par les pages : proposer, puis accepter ; INES en panne ne bloque pas la page
+    client, Session = _client()
+    monkeypatch.setattr(main.membres, "csrf_valide", lambda s, c: True)
+    monkeypatch.setattr(main.membres, "est_moderateur", lambda m: True)
+    monkeypatch.setattr(main, "membre_de", lambda r: {"sub": "m1", "email": "ada@exemple.fr", "nom": "Ada"})
+    envois.clear()
+    v = {"type": "personnalite", "titre": "Ada Lovelace", "description": "Mathématicienne, autrice du premier programme informatique."}
+    assert client.post("/proposer", data=v, follow_redirects=False).status_code == 303
+    assert [e[1]["template"] for e in envois] == ["proposition_recue", "moderation_alerte"]
+    with Session() as db:
+        pid = db.scalar(select(Proposition.id))
+    client.post(f"/moderation/{pid}", data={"action": "accepter"}, follow_redirects=False)
+    assert envois[-1][1]["template"] == "proposition_acceptee" and "/classeur/personnalite/ada-lovelace" in envois[-1][1]["html"]
+
+    def panne(*a, **k):
+        raise httpx.ConnectError("panne")
+    monkeypatch.setattr(courriels.httpx, "post", panne)
+    assert client.post("/proposer", data={**v, "titre": "Grace Hopper"}, follow_redirects=False).status_code == 303
