@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}En ce moment : {{ el.titre }} · Weball{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block contenu %}
+<div class="page page-etroite">
+  <header class="tete-page" style="--c: var(--accent)">
+    <p class="surtitre">En ce moment</p>
+    <h1>{{ el.titre }}</h1>
+    <p class="chapo">{% if resultats %}Résultats cherchés sur le web à l'instant. Weball ne les enregistre pas : ils disparaissent quand vous quittez la page.{% else %}Les dernières actualités et vidéos, cherchées sur le web au moment où vous cliquez.{% endif %}</p>
+    <p><a href="{{ adresse }}">Retour à la fiche</a></p>
+  </header>
+  {% if erreur %}<p class="info" role="status">{{ erreur }}</p>{% endif %}
+  {% if resultats and not resultats.actualites and not resultats.videos %}
+  <p class="info" role="status">Rien n'a été trouvé, ou le service de recherche est saturé. Vous pouvez réessayer plus tard.</p>
+  {% elif resultats %}
+  <section class="fiche-section" aria-labelledby="t-actualites">
+    <h2 id="t-actualites">Actualités</h2>
+    {% if resultats.actualites %}<ol class="chronologie dates-longues">{% for a in resultats.actualites %}<li><span class="quand">{{ a.date|date_fr if a.date }}</span><div><a href="{{ a.url }}" target="_blank" rel="nofollow noopener">{{ a.titre }}</a><span class="detail">{{ a.url|domaine }}</span></div></li>{% endfor %}</ol>
+    {% else %}<p>Aucune actualité trouvée.</p>{% endif %}
+  </section>
+  <section class="fiche-section" aria-labelledby="t-videos">
+    <h2 id="t-videos">Vidéos</h2>
+    {% if resultats.videos %}<div class="videos">{% for v in resultats.videos %}<a class="video{{ ' avec-vignette' if v.image }}" href="{{ v.url }}" target="_blank" rel="nofollow noopener">{% if v.image %}<span class="video-vignette"><img src="{{ v.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span class="video-jouer" aria-hidden="true">▶</span></span>{% else %}<span class="video-jouer" aria-hidden="true">▶</span>{% endif %}<span><strong>{{ v.titre }}</strong><small>{{ [v.date|date_fr if v.date, v.chaine, v.duree]|select|join(' · ') }}</small><small class="video-site">{{ v.url|domaine }}</small></span></a>{% endfor %}</div>
+    {% else %}<p>Aucune vidéo trouvée.</p>{% endif %}
+  </section>
+  <p class="detail">La recherche porte sur le titre de la fiche. Un résultat peut donc parler d'un homonyme. Weball ne choisit pas ces liens et ne les vérifie pas.</p>
+  {% elif not erreur %}
+  <form class="formulaire" method="post" action="/fiche/{{ el.id }}/en-direct" onsubmit="this.querySelector('button').disabled=true">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if not a_accepte %}<label class="choix"><input type="checkbox" name="conditions" value="oui" required> <span>J'accepte les <a href="/conditions-utilisation" target="_blank">conditions d'utilisation</a> de Weball. <small>Demandé une seule fois.</small></span></label>{% endif %}
+    <p><button class="bouton principal" type="submit">Lancer la recherche</button></p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

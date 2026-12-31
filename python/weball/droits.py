@@ -11,7 +11,7 @@ import logging
 import re
 from datetime import UTC, datetime, timedelta
 from html import unescape
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, unquote, urlparse, urlsplit
 
 import httpx
 from sqlalchemy import select, update
@@ -58,6 +58,12 @@ def _est_base(x) -> bool:
     return any(x.get("titre") == nom and str(x.get("url")).startswith(debut) for nom, debut in _BASES)
 
 
+def wikinews(x) -> bool:
+    """Article de Wikinews : contenu sous licence libre, gardé même s'il a été trouvé par un moteur."""
+    hote = (urlsplit(str(x.get("url") or "")).hostname or "") if isinstance(x, dict) else ""
+    return hote == "wikinews.org" or hote.endswith(".wikinews.org")
+
+
 def sans_moteurs(donnees: dict) -> dict:
     """Copie des données sans les résultats de moteurs de recherche enregistrés par l'ancien import."""
     d = dict(donnees or {})
@@ -66,7 +72,7 @@ def sans_moteurs(donnees: dict) -> dict:
                           for x in d["liens_web"]]
     for cle, forme in _MOTEUR.items():
         if isinstance(d.get(cle), list):
-            d[cle] = [x for x in d[cle] if not (isinstance(x, dict) and set(x) == forme)]
+            d[cle] = [x for x in d[cle] if not (isinstance(x, dict) and set(x) == forme) or cle == "actualites" and wikinews(x)]
             if not d[cle]:
                 d.pop(cle)
     return d

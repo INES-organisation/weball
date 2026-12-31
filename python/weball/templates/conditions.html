@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Conditions d'utilisation · Weball{% endblock %}
+{% block description %}Les règles d'utilisation de Weball et de la recherche d'actualités et de vidéos du moment.{% endblock %}
+{% block contenu %}
+<div class="page page-etroite texte-legal">
+  <header class="tete-page" style="--c: var(--accent)"><p class="surtitre">Weball</p><h1>Conditions d'utilisation</h1>
+    <p class="chapo">Version du {{ version|date_fr }}. Weball est édité par TONY ALPHA 8.0 (<a href="/mentions-legales">mentions légales</a>).</p></header>
+  <h2>Consulter Weball</h2>
+  <p>La consultation des fiches est libre et gratuite, sans compte. Les fiches donnent des informations générales, avec leurs sources. Elles peuvent contenir des erreurs : vous pouvez proposer une correction sur chaque fiche.</p>
+  <h2>Votre compte</h2>
+  <p>La connexion passe par votre compte WAO. Vous êtes responsable de ce qui est fait avec ce compte. Vous vous engagez à proposer des informations exactes et des images que vous avez le droit d'utiliser. Un modérateur peut refuser ou retirer une proposition.</p>
+  <h2 id="direct">Actualités et vidéos du moment</h2>
+  <p>Cette recherche est réservée aux membres qui acceptent ces conditions. Les résultats viennent du moteur Brave Search. En l'utilisant, vous vous engagez à :</p>
+  <ul>
+    <li>consulter les résultats pour votre usage personnel, ou pour votre travail sans les revendre ;</li>
+    <li>ne pas les enregistrer en masse, ni en faire une base de données ;</li>
+    <li>ne pas les copier sur un autre site, les redistribuer ou les louer ;</li>
+    <li>ne pas interroger ce service avec un robot, ni contourner la limite quotidienne ;</li>
+    <li>ne pas vous en servir pour une activité illégale ou pour nuire à quelqu'un.</li>
+  </ul>
+  <p>Le nombre de recherches est limité chaque jour. Weball ne choisit pas ces résultats, ne les vérifie pas et ne garantit pas que le service soit toujours disponible. Chaque site cité reste responsable de son contenu.</p>
+  <h2>Non-respect de ces règles</h2>
+  <p>Weball peut suspendre l'accès à la recherche ou aux propositions de fiches en cas d'abus. Vous pouvez contester cette décision en écrivant à <a href="mailto:contact@digita.buzz">contact@digita.buzz</a>.</p>
+  <h2>Vos données</h2>
+  <p>Voir la page <a href="/confidentialite">Confidentialité</a>.</p>
+  <h2>Changements et droit applicable</h2>
+  <p>Si ces conditions changent, vous devrez les accepter de nouveau avant votre prochaine recherche. Elles suivent le droit français. Si vous êtes un consommateur, les règles qui vous protègent dans votre pays s'appliquent aussi.</p>
+</div>
+{% endblock %}

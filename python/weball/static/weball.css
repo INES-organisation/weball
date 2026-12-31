@@ -207,6 +207,7 @@ html { scroll-behavior: smooth; }
 .chronologie { list-style: none; padding: 0; margin: 0; border-left: 2px solid color-mix(in srgb, var(--c) 35%, transparent); }
 .chronologie li { display: grid; grid-template-columns: 6.5rem 1fr; gap: .8rem; padding: .45rem 0 .45rem 1rem; position: relative; }
 .chronologie li::before { content: ""; position: absolute; left: -.42rem; top: .85rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--c); }
+@media (min-width: 760px) { .chronologie.dates-longues li { grid-template-columns: 10.5rem 1fr; } }
 .tableau li { display: grid; grid-template-columns: auto 1fr; gap: .8rem; }
 .tableau li:not(:has(.quand)) { grid-template-columns: 1fr; }
 .evenements { display: grid; gap: .7rem; }
@@ -512,7 +513,7 @@ sup.renvoi a { text-decoration: none; color: var(--accent, #1c7ed6); }
 /* Pied de page : la marque et les actions, puis les 25 rubriques */
 .pied { background: var(--encre); color: #e4e8f7; padding: 3rem clamp(1rem, 4vw, 3rem) 1.5rem; font-size: .95rem; }
 .pied-large { max-width: 76rem; margin: 0 auto; }
-.pied-marque { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem 3rem; padding-bottom: 2rem; }
+.pied-marque { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, auto); align-items: center; gap: 1.5rem 3rem; padding-bottom: 2rem; }
 .pied-marque ul { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; } .pied-marque li a { font-weight: 600; color: #fff; }
 .pied-marque p { margin: .8rem 0 0; max-width: 34ch; }
 .pied-matrice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem 1.5rem; padding: 2rem 0; border-block: 1px solid #ffffff2e; }
