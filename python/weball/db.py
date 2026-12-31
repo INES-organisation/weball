@@ -1,9 +1,9 @@
 """Base de données : PostgreSQL `weball` en production, SQLite possible en local et en tests."""
 import os
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 
-from sqlalchemy import (JSON, Column, DateTime, ForeignKey, Integer, LargeBinary, String, Table, Text,
+from sqlalchemy import (JSON, Column, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Table, Text,
                         UniqueConstraint, create_engine)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -165,6 +165,18 @@ class CreditPhoto(Base):
     licence: Mapped[str | None] = mapped_column(String(120))
     licence_url: Mapped[str | None] = mapped_column(String(300))
     lu_le: Mapped[datetime] = mapped_column(DateTime, default=_maintenant)
+
+
+class MembreDirect(Base):
+    """Recherche en direct (direct.py) : conditions acceptées par le membre et nombre de recherches du jour.
+    Ni la recherche ni ses résultats ne sont gardés."""
+    __tablename__ = "membre_direct"
+
+    membre_sub: Mapped[str] = mapped_column(String(64), primary_key=True)
+    conditions: Mapped[str] = mapped_column(String(20))  # version acceptée
+    accepte_le: Mapped[datetime] = mapped_column(DateTime)
+    jour: Mapped[date | None] = mapped_column(Date)
+    nombre: Mapped[int] = mapped_column(Integer, default=0)
 
 
 def make_session_factory(url: str = DATABASE_URL):

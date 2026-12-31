@@ -153,6 +153,15 @@ function sansImage(img) {
         {% endif %}
       </div>
       <aside class="cote" aria-label="Informations complémentaires">
+        <section class="encadre en-direct">
+          <h2>En ce moment</h2>
+          <p>Les dernières actualités et vidéos trouvées sur le web au moment où vous cliquez.</p>
+          {% if membre_de(request) and csrf_de(request) %}
+          <form method="post" action="/fiche/{{ el.id }}/en-direct" onsubmit="this.querySelector('button').disabled=true"><input type="hidden" name="csrf" value="{{ csrf_de(request) }}"><button class="bouton principal" type="submit">Lancer la recherche</button></form>
+          {% else %}
+          <p><a class="bouton" href="/fiche/{{ el.id }}/en-direct" rel="nofollow">Se connecter pour les voir</a></p>
+          {% endif %}
+        </section>
         {% for enc in vue.encadres %}
         <section class="encadre">
           <h2>{{ enc.titre }}</h2>

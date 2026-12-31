@@ -21,7 +21,7 @@ from slugify import slugify
 from sqlalchemy import String, delete, func, insert, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import arbre, completude, courriels, droits, ines, membres, revendications, veille, vitrine
+from . import arbre, completude, courriels, direct, droits, ines, membres, revendications, veille, vitrine
 from .arbre import Categorie
 from .catalogue import OUTILS, TYPES_RENOMMES
 from .fiches import date_fr, image_url, libelle, liens_reseaux, position, vue_fiche
@@ -1164,6 +1164,55 @@ async def retirer_gestion(request: Request, element_id: int, db: Session = Depen
     return rep
 
 
+# --- « Actualités et vidéos du moment » (direct.py) : rien n'est enregistré --------------------------
+def _page_direct(request: Request, db: Session, el: Element, membre: dict, status: int = 200, **contexte):
+    r = _page(request, "direct.html", {"el": el, "adresse": url_fiche(el), "a_accepte": direct.a_accepte(db, membre["sub"]),
+                                       "resultats": None, "erreur": direct.refus(db, membre["sub"]), **contexte}, status)
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+def _fiche_directe(db: Session, element_id: int) -> Element:
+    el = db.get(Element, element_id)
+    if not el or el.type_slug not in TYPES_PAR_SLUG:
+        raise HTTPException(404)
+    return el
+
+
+@app.get("/fiche/{element_id}/en-direct")
+def en_direct(request: Request, element_id: int, db: Session = Depends(get_db)):
+    el, membre = _fiche_directe(db, element_id), membre_de(request)
+    if not membre:
+        return _redirige(request, f"/connexion?suite=/fiche/{el.id}/en-direct")
+    return _page_direct(request, db, el, membre)
+
+
+@app.post("/fiche/{element_id}/en-direct")
+async def en_direct_chercher(request: Request, element_id: int, db: Session = Depends(get_db)):
+    el, membre = _fiche_directe(db, element_id), membre_de(request)
+    if not membre:
+        return _redirige(request, f"/connexion?suite=/fiche/{el.id}/en-direct")
+    v = await _formulaire(request)
+    _csrf(request, v)
+    if not direct.a_accepte(db, membre["sub"]):
+        if v.get("conditions") != "oui":
+            return _page_direct(request, db, el, membre)
+        direct.accepter(db, membre["sub"])
+    if direct.refus(db, membre["sub"]):
+        return _page_direct(request, db, el, membre, 429)
+    base = os.environ.get("WEBALL_INES_API_URL", "http://ines-backend:8000").rstrip("/")
+    resultats = await direct.chercher({"url": f"{base}/api/weball/en-direct", "headers": {"Authorization": f"Bearer {API_TOKEN}"}}, el.titre)
+    if resultats is None:
+        return _page_direct(request, db, el, membre, 503, erreur="La recherche ne répond pas pour le moment. Merci de réessayer plus tard.")
+    direct.compter(db, membre["sub"])
+    return _page_direct(request, db, el, membre, resultats=resultats, erreur=None)
+
+
+@app.get("/conditions-utilisation")
+def conditions_utilisation(request: Request):
+    return templates.TemplateResponse(request, "conditions.html", {"version": direct.VERSION_CONDITIONS})
+
+
 @app.get("/mentions-legales")
 def mentions_legales(request: Request):
     return templates.TemplateResponse(request, "mentions_legales.html", {})
@@ -1176,12 +1225,12 @@ def confidentialite(request: Request):
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
-    return f"User-agent: *\nDisallow: /recherche\nDisallow: /proposer\nDisallow: /mes-propositions\nDisallow: /moderation\nDisallow: /connexion\nDisallow: /revendiquer\nDisallow: /revendication\nDisallow: /etablissement\nSitemap: {SITE_URL}/sitemap.xml\n"
+    return f"User-agent: *\nDisallow: /recherche\nDisallow: /proposer\nDisallow: /mes-propositions\nDisallow: /moderation\nDisallow: /connexion\nDisallow: /revendiquer\nDisallow: /revendication\nDisallow: /etablissement\nDisallow: /fiche/\nSitemap: {SITE_URL}/sitemap.xml\n"
 
 
 @app.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/mentions-legales", f"{SITE_URL}/confidentialite"]
+    urls = [f"{SITE_URL}/", f"{SITE_URL}/mentions-legales", f"{SITE_URL}/confidentialite", f"{SITE_URL}/conditions-utilisation"]
     for g in GROUPES:
         urls.append(f"{SITE_URL}/{g.slug}")
         urls += [f"{SITE_URL}/{g.slug}/{t.slug}" for t in g.types]
