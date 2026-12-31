@@ -38,9 +38,32 @@ _MOTEUR = {"actualites": {"titre", "url", "date", "plateforme"},
            "liens_web": {"titre", "url"}}
 
 
+# Bases de référence (REFERENCES d'INES, app/services/entites.py) : avant le 31/12/2026, l'import les enregistrait sous
+# la même forme qu'un résultat de moteur. Reconnues au nom et au début de l'adresse. « Blog » est trop vague : il
+# reviendra à la prochaine republication par INES.
+_BASES = (
+    ("Crunchbase", "https://www.crunchbase.com/"), ("IMDb", "https://www.imdb.com/name/"), ("GitHub", "https://github.com/"),
+    ("MusicBrainz", "https://musicbrainz.org/artist/"), ("Spotify", "https://open.spotify.com/artist/"),
+    ("Discogs", "https://www.discogs.com/artist/"), ("SEC EDGAR", "https://www.sec.gov/cgi-bin/browse-edgar"),
+    ("LEI", "https://search.gleif.org/"), ("OpenCorporates", "https://opencorporates.com/companies/"),
+    ("SIREN (annuaire des entreprises)", "https://annuaire-entreprises.data.gouv.fr/entreprise/"), ("VIAF", "https://viaf.org/viaf/"),
+    ("BnF", "https://catalogue.bnf.fr/ark:/"), ("ISNI", "https://isni.org/isni/"), ("GND", "https://d-nb.info/gnd/"),
+    ("Bibliothèque du Congrès", "https://id.loc.gov/authorities/"), ("Google Knowledge Graph", "https://www.google.com/search?kgmid="),
+    ("Quora", "https://www.quora.com/topic/"), ("YouTube", "https://www.youtube.com/channel/"), ("Reddit", "https://www.reddit.com/r/"),
+    ("Mastodon", "https://"), ("Décrit à", "http"), ("Données externes", "http"), ("OpenAlex", "https://openalex.org/"),
+    ("ORCID", "https://orcid.org/"), ("Google Scholar", "https://scholar.google.com/citations"), ("X (Twitter)", "https://x.com/"))
+
+
+def _est_base(x) -> bool:
+    return any(x.get("titre") == nom and str(x.get("url")).startswith(debut) for nom, debut in _BASES)
+
+
 def sans_moteurs(donnees: dict) -> dict:
     """Copie des données sans les résultats de moteurs de recherche enregistrés par l'ancien import."""
     d = dict(donnees or {})
+    if isinstance(d.get("liens_web"), list):  # les bases reconnues prennent la forme actuelle, et restent
+        d["liens_web"] = [{**x, "base": True} if isinstance(x, dict) and set(x) == _MOTEUR["liens_web"] and _est_base(x) else x
+                          for x in d["liens_web"]]
     for cle, forme in _MOTEUR.items():
         if isinstance(d.get(cle), list):
             d[cle] = [x for x in d[cle] if not (isinstance(x, dict) and set(x) == forme)]

@@ -184,7 +184,8 @@ def test_moteurs_et_youtube_effaces():
     d = {"actualites": [{"titre": "Brave", "url": "https://a.fr", "date": None, "plateforme": "a.fr"},
                         {"titre": "GDELT", "url": "https://b.fr", "date": None, "plateforme": "b.fr", "langue": None}],
          "videos": [vieux, {**vieux, "duree": "1:00"}, {"titre": "Ancien site", "url": "https://www.youtube.com/watch?v=2"}],
-         "liens_web": [{"titre": "Brave", "url": "https://c.fr"}, {"titre": "VIAF", "url": "https://viaf.org/1", "base": True}],
+         "liens_web": [{"titre": "Brave", "url": "https://c.fr"}, {"titre": "VIAF", "url": "https://viaf.org/1", "base": True},
+                       {"titre": "IMDb", "url": "https://www.imdb.com/name/nm1"}, {"titre": "IMDb", "url": "https://www.imdb.com/news/1"}],
          "chaine_youtube": "12 abonnés", "youtube_le": droits._maintenant().isoformat(timespec="seconds"),
          "historique_veille": [{"cle": "chaine_youtube"}, {"cle": "effectifs"}]}
     modifie = datetime(2026, 12, 1)
@@ -195,7 +196,7 @@ def test_moteurs_et_youtube_effaces():
         assert droits.nettoyer(db, moteurs=True, essai=True) == 1
         assert droits.nettoyer(db, moteurs=True) == 1 and droits.nettoyer(db, moteurs=True) == 0  # rejouable
         db.refresh(el)
-        assert [x["titre"] for x in el.donnees["actualites"]] == ["GDELT"] and [x["titre"] for x in el.donnees["liens_web"]] == ["VIAF"]
+        assert [x["titre"] for x in el.donnees["actualites"]] == ["GDELT"] and [x["titre"] for x in el.donnees["liens_web"]] == ["VIAF", "IMDb"]
         assert [x["titre"] for x in el.donnees["videos"]] == ["Officielle", "Ancien site"] and "chaine_youtube" in el.donnees
         assert el.donnees["historique_veille"] == [{"cle": "effectifs"}] and el.modifie_le == modifie
         el.donnees = {**el.donnees, "youtube_le": (droits._maintenant() - timedelta(days=29)).isoformat(timespec="seconds")}
