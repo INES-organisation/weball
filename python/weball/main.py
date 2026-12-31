@@ -377,6 +377,32 @@ FAITS_PAR_TYPE = ("date_publication", "auteur", "genre", "langue_originale", "no
 CLES_WEBALL = {"date_creation": "date_creation_org", "siege": "ville"}
 
 
+# Faits lus directement dans Wikidata par INES : leur absence dans une charge complète est un vrai retrait.
+# Les autres champs (presse, vidéos, population, chiffres d'affaires…) viennent de sources qui peuvent tomber en panne.
+FAITS_RETIRABLES = ("date_naissance", "date_deces", "lieu_naissance", "lieu_deces", "nationalite", "statut",
+                    "date_creation_org", "secteur", "ville", "pays", "nom_officiel", "surnom",
+                    "date_publication", "auteur", "genre", "langue_originale", "realisateur", "pays_origine",
+                    "inventeur", "decerne_par", "sport", "debut", "fin", "lieu", "serie")
+
+
+def retirer_les_absents(donnees: dict, champs: dict, f: dict) -> list[str]:
+    """Retire d'une fiche créée par INES ce qu'INES n'affirme plus, sans la vider quand une source est en panne.
+    Il faut une charge complète (même élément Wikidata, faits présents) ; si plus de la moitié des faits
+    disparaissent d'un coup, on suppose une panne et on garde tout."""
+    retires = []
+    if f.get("qid") and f["qid"] == donnees.get("wikidata_id") and f.get("faits"):
+        presents = [k for k in FAITS_RETIRABLES if not vide_champ(donnees.get(k))]
+        absents = [k for k in presents if k not in champs]
+        if 2 * len(absents) <= len(presents):
+            retires += absents
+    # Presse : INES envoie explicitement null quand il l'écarte (homonyme) ; une clé absente peut être une panne
+    if "presse_internationale" in f and f["presse_internationale"] is None and "actualites" not in champs and donnees.get("actualites"):
+        retires.append("actualites")
+    for k in retires:
+        donnees.pop(k)
+    return retires
+
+
 def titre_de_fiche(titre: str | None, type_slug: str | None) -> str:
     """Libellé Wikidata → titre de fiche : majuscule initiale (« médecin » → « Médecin ») et, pour un métier,
     la forme courte (« avocat ou avocate » → « Avocat »)."""
@@ -613,7 +639,7 @@ async def enrichir_fiche(element_id: int, request: Request, db: Session = Depend
 @app.post("/api/fiches/import")
 async def import_ines(request: Request, db: Session = Depends(get_db)):
     """Crée la fiche, ou complète celle qui existe déjà (même élément Wikidata, ou même nom et type).
-    Une fiche existante garde ses textes et ses champs remplis : INES ne fait qu'ajouter ce qui manque."""
+    Une fiche venue d'ailleurs garde ses textes et ses champs remplis ; une fiche créée par INES suit INES, retraits compris."""
     jeton = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
     if not API_TOKEN or not jeton or not hmac.compare_digest(jeton, API_TOKEN):
         raise HTTPException(401)
@@ -658,7 +684,10 @@ async def import_ines(request: Request, db: Session = Depends(get_db)):
     if image and (suit_ines or not el.image) and not (el.donnees or {}).get("image_choisie"):
         el.image = image  # une photo principale choisie par un modérateur n'est jamais remplacée
     donnees = dict(el.donnees or {})
-    for k, v in _champs_ines(type_slug, f).items():
+    champs = _champs_ines(type_slug, f)
+    if suit_ines and not cree:
+        retirer_les_absents(donnees, champs, f)
+    for k, v in champs.items():
         if suit_ines or k in ("wikidata_id", "sources", "relations", "actualites", "videos", "liens_web",
                               "chaine_youtube", "registre_officiel", "galerie_photos", "biographie",
                               "biographie_sources", "fortune", "chiffre_affaires", "capitalisation",
