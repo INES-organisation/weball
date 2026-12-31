@@ -182,6 +182,7 @@ def test_moteurs_et_youtube_effaces():
     client, Session = _client()
     vieux = {"titre": "Officielle", "url": "https://www.youtube.com/watch?v=1", "date": None, "image": "https://i.ytimg.com/vi/1/x.jpg", "plateforme": "X"}
     d = {"actualites": [{"titre": "Brave", "url": "https://a.fr", "date": None, "plateforme": "a.fr"},
+                        {"titre": "Wikinews", "url": "https://fr.wikinews.org/wiki/A", "date": None, "plateforme": "wikinews.org"},
                         {"titre": "GDELT", "url": "https://b.fr", "date": None, "plateforme": "b.fr", "langue": None}],
          "videos": [vieux, {**vieux, "duree": "1:00"}, {"titre": "Ancien site", "url": "https://www.youtube.com/watch?v=2"}],
          "liens_web": [{"titre": "Brave", "url": "https://c.fr"}, {"titre": "VIAF", "url": "https://viaf.org/1", "base": True},
@@ -196,7 +197,7 @@ def test_moteurs_et_youtube_effaces():
         assert droits.nettoyer(db, moteurs=True, essai=True) == 1
         assert droits.nettoyer(db, moteurs=True) == 1 and droits.nettoyer(db, moteurs=True) == 0  # rejouable
         db.refresh(el)
-        assert [x["titre"] for x in el.donnees["actualites"]] == ["GDELT"] and [x["titre"] for x in el.donnees["liens_web"]] == ["VIAF", "IMDb"]
+        assert [x["titre"] for x in el.donnees["actualites"]] == ["Wikinews", "GDELT"] and [x["titre"] for x in el.donnees["liens_web"]] == ["VIAF", "IMDb"]
         assert [x["titre"] for x in el.donnees["videos"]] == ["Officielle", "Ancien site"] and "chaine_youtube" in el.donnees
         assert el.donnees["historique_veille"] == [{"cle": "effectifs"}] and el.modifie_le == modifie
         el.donnees = {**el.donnees, "youtube_le": (droits._maintenant() - timedelta(days=29)).isoformat(timespec="seconds")}

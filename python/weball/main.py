@@ -455,10 +455,13 @@ def _champs_ines(type_slug: str, f: dict) -> dict:
         for k in FAITS_PAR_TYPE:
             d[k] = faits.get(k)
     # Presse internationale (GDELT). Les résultats de moteurs de recherche qu'INES envoie aussi (`actualites`, `videos`,
-    # `web`) ne sont pas gardés : leurs conditions l'interdisent (droits.py).
+    # `web`) ne sont pas gardés : leurs conditions l'interdisent (droits.py). Exception : Wikinews, sous licence libre,
+    # sauf quand INES a écarté la presse de la fiche (null = homonyme).
+    ecartee = "presse_internationale" in f and f["presse_internationale"] is None
+    libres = [] if ecartee else [a for k in ("actualites", "actualites_enquete") for a in f.get(k) or [] if droits.wikinews(a)]
     vus = set()
     d["actualites"] = [{"titre": a.get("titre"), "url": a.get("url"), "date": a.get("date"), "plateforme": a.get("source"),
-                        "langue": a.get("langue")} for a in f.get("presse_internationale") or []
+                        "langue": a.get("langue")} for a in [*libres, *(f.get("presse_internationale") or [])]
                        if a.get("url") and not (a.get("titre") in vus or vus.add(a.get("titre")))][:20] or None
     # Bases de référence reliées par Wikidata
     d["liens_web"] = [{"titre": r.get("nom"), "url": r.get("url"), "base": True} for r in f.get("references") or []] or None
